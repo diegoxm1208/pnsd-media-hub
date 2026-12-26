@@ -6,7 +6,7 @@ export function PasswordResetButton({email}:{email:string}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  async function send(){
   setBusy(true);setMessage("");setError("");
-  const {error:e}=await browserDb().auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/restablecer-contrasena"}});
+  const {error:e}=await browserDb().auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/auth/confirm?next=%2Frestablecer-contrasena"}});
   setBusy(false);
   if(e){setError("No se pudo enviar el enlace. Revisa el correo y las URL permitidas en Supabase.");return;}
   setMessage("Enlace de acceso enviado a "+email);

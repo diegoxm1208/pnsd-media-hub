@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const isPublic = pathname === "/login" || pathname === "/activar" || pathname === "/recuperar-acceso" || pathname === "/restablecer-contrasena" || pathname === "/sin-conexion" || pathname.startsWith("/compartir/");
+  const isPublic = pathname === "/login" || pathname === "/activar" || pathname === "/recuperar-acceso" || pathname === "/restablecer-contrasena" || pathname === "/auth/confirm" || pathname === "/sin-conexion" || pathname.startsWith("/compartir/");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
