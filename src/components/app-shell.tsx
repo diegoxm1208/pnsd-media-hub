@@ -109,7 +109,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
             <div className="breadcrumb"><span>Media Hub</span><span className="breadcrumb-slash">/</span><strong>{NAV_ITEMS.find(n => n.href === pathname)?.label ?? (pathname.startsWith("/m/") ? NAV_ITEMS.find(n => n.href === pathname.split("/").slice(0,3).join("/"))?.label ?? "Espacio de trabajo" : "Espacio de trabajo")}</strong></div>
           </div>
           <div className="topbar-actions">
-            <Link href="/buscar" className="search-trigger" aria-label="Buscar en todo"><Search size={15} /><span>Buscar en todo</span><kbd>Ctrl / ⌘ K</kbd></Link>
+            <Link href="/buscar" className="search-trigger" aria-label="Buscar en todo"><Search size={15} /><span>Buscar en todo</span><kbd>Ctrl / ⌘ K · /</kbd></Link>
             <span className="topbar-divider" />
             <button className="icon-button" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} onClick={toggleTheme}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
             <Link href="/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /><i /></Link>
