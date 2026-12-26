@@ -24,6 +24,11 @@ export function AppShell({ children, userName, roleName }: {
   const [dark, setDark] = useState(true);
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // La PWA sigue funcionando como aplicación web aunque el navegador no acepte el worker.
+      });
+    }
     const saved = window.localStorage.getItem("pnsd-theme");
     const prefers = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const enabled = saved ? saved === "dark" : prefers;
