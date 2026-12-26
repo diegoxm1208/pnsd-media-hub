@@ -35,21 +35,29 @@ function FormField({ field, value }: { field: Field; value?: unknown }) {
   );
 }
 
-function TaskAssignees({ members, selectedIds }: { members: TeamMember[]; selectedIds: string[] }) {
+function TaskAssignees({ members, primaryId, collaboratorIds }: { members: TeamMember[]; primaryId: string; collaboratorIds: string[] }) {
   return (
     <div className="form-field form-field-full task-assignment-picker">
-      <div className="task-assignment-title"><Users size={16}/><span>Responsables y colaboradores</span></div>
-      <p className="field-hint">Selecciona una o varias personas. La primera marcada será la responsable principal; las demás aparecerán como colaboradores.</p>
+      <div className="task-assignment-title"><UserRoundCheck size={16}/><span>Asignación de la tarea</span></div>
+      <div className="task-primary-assignee">
+        <label htmlFor="primary_assignee_id">Responsable principal</label>
+        <select id="primary_assignee_id" name="primary_assignee_id" className="select" defaultValue={primaryId}>
+          <option value="">Sin responsable principal</option>
+          {members.map(member => <option value={member.id} key={member.id}>{member.name}{member.status !== "activo" ? " · no activo" : ""}</option>)}
+        </select>
+      </div>
+      <div className="task-assignee-subheading"><Users size={14}/><span>Colaboradores adicionales</span></div>
+      <p className="field-hint">Puedes sumar varias personas. El responsable principal también aparecerá en “Mis tareas”.</p>
       {members.length === 0 ? (
-        <div className="task-assignee-empty"><UserRoundCheck size={17}/><span>No hay integrantes activos disponibles para asignar esta tarea.</span></div>
+        <div className="task-assignee-empty"><Users size={17}/><span>No hay integrantes disponibles para asignar esta tarea.</span></div>
       ) : (
         <div className="task-assignee-grid">
           {members.map(member => {
-            const checked = selectedIds.includes(member.id);
+            const checked = collaboratorIds.includes(member.id);
             const inactive = member.status !== "activo";
             return (
               <label className={`task-assignee-option ${checked ? "task-assignee-selected" : ""}`} key={member.id}>
-                <input type="checkbox" name="assignee_ids" value={member.id} defaultChecked={checked} />
+                <input type="checkbox" name="collaborator_ids" value={member.id} defaultChecked={checked} />
                 <span className="task-assignee-avatar">{member.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</span>
                 <span className="task-assignee-copy"><strong>{member.name}</strong><small>{inactive ? "Asignación existente · integrante no activo" : "Integrante activo"}</small></span>
                 {checked ? <span className="task-assignee-check">✓</span> : null}
@@ -80,7 +88,7 @@ export function RecordForm({ config, moduleKey, record, returnTo, teamMembers = 
         <input type="hidden" name="_return_to" value={returnTo === "/calendario" ? "calendario" : ""} />
         <div className="form-grid">
           {config.fields.map(field => <FormField key={field.name} field={field} value={record?.[field.name]} />)}
-          {moduleKey === "tareas" ? <TaskAssignees members={teamMembers} selectedIds={assignedMemberIds}/> : null}
+          {moduleKey === "tareas" ? <TaskAssignees members={teamMembers} primaryId={String(record?.owner_id ?? "")} collaboratorIds={assignedMemberIds.filter(memberId => memberId !== String(record?.owner_id ?? ""))}/> : null}
         </div>
         <div className="form-actions">
           <Link className="btn-secondary" href={returnHref}>Cancelar</Link>
