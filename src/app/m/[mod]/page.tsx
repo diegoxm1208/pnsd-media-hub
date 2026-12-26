@@ -74,9 +74,10 @@ export default async function ModulePage({ params, searchParams }: Props) {
     }
     for (const row of items) {
       const taskId = String(row.id);
-      if (!assigneeNamesByTask.has(taskId) && row.owner_id) {
+      if (row.owner_id) {
         const personName = names.get(String(row.owner_id));
-        if (personName) assigneeNamesByTask.set(taskId, [personName]);
+        const assigned = assigneeNamesByTask.get(taskId) ?? [];
+        if (personName && !assigned.includes(personName)) assigneeNamesByTask.set(taskId, [personName, ...assigned]);
       }
     }
   }
