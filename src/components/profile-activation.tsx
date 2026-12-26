@@ -114,6 +114,6 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
     </form>
    </div>}
   </section>:null}
-  <div className="activation-footer"><span><ShieldCheck size={14}/> La vinculación debe ser aprobada por administración.</span><Link href="/login"><ArrowLeft size={13}/> Volver al inicio de sesión</Link></div>
+  <div className="activation-footer"><span><ShieldCheck size={14}/> La vinculación se realiza con un código de un solo uso entregado por administración.</span><Link href="/login"><ArrowLeft size={13}/> Volver al inicio de sesión</Link></div>
  </div>;
 }
