@@ -45,7 +45,7 @@ export default async function CalendarPage({searchParams}:Props) {
   ]) : [{data:[]},{data:[]},{data:[]}];
   return <>
     <PageHeading eyebrow="PLANIFICACIÓN · EN COMUNIDAD" title="Calendario" description="Todo lo que vive la parroquia, organizado con colores y listo para que el equipo lo mantenga al día."
-      action={<><a href="/calendario.ics" className="btn-secondary">Exportar iCalendar</a>{isMember?<Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Nuevo evento</Link>:null}</>} />
+      action={<><a href="/calendario.ics" className="btn-secondary">Exportar iCalendar</a>{isMember?<Link href="/m/eventos/nuevo?returnTo=calendario" className="btn-primary"><Plus size={14}/> Nuevo evento</Link>:null}</>} />
     <div className="calendar-view-tabs" role="tablist" aria-label="Vistas del calendario">
       <Link href={`/calendario?mes=${selected}`} className={`calendar-view-tab ${!isLiturgical?"active":""}`}><CalendarDays size={15}/> Agenda parroquial</Link>
       <Link href="/calendario?vista=liturgico" className={`calendar-view-tab ${isLiturgical?"active":""}`}><Church size={15}/> Año litúrgico</Link>
@@ -89,7 +89,7 @@ export default async function CalendarPage({searchParams}:Props) {
                 {dayCelebrations.slice(0,2).map(c=><Link key={c.id} href={`/calendario/celebracion/${c.id}`} className="calendar-event calendar-event-liturgical" title={`Editar ${c.title}`} aria-label={`Editar celebración: ${c.title}`}>
                   <span className="calendar-event-dot"/><span>{c.title}</span>
                 </Link>)}
-                {dayEvents.slice(0,2).map(e=><Link key={e.id} href={`/m/eventos/${e.id}`} className="calendar-event calendar-event-parish" title={`Editar ${e.name}`} aria-label={`Editar evento: ${e.name}`}>
+                {dayEvents.slice(0,2).map(e=><Link key={e.id} href={`/m/eventos/${e.id}?returnTo=calendario`} className="calendar-event calendar-event-parish" title={`Editar ${e.name}`} aria-label={`Editar evento: ${e.name}`}>
                   <span className="calendar-event-dot"/><span>{e.name}</span>
                   {e.start_time?<small>{e.start_time.slice(0,5)}</small>:null}
                 </Link>)}
@@ -117,7 +117,7 @@ export default async function CalendarPage({searchParams}:Props) {
           {isMember?<Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Agregar primer evento</Link>:null}
         </div>:
           <div className="calendar-agenda-grid">
-            {[...(monthCelebrations??[]).map(c=>({id:c.id,date:c.celebration_date,title:c.title,detail:c.rank_label,href:`/calendario/celebracion/${c.id}`,time:"Celebración litúrgica",kind:"liturgical" as const})),...(events??[]).map(e=>({id:e.id,date:e.start_date??"",title:e.name,detail:[e.location,e.category].filter(Boolean).join(" · "),href:`/m/eventos/${e.id}`,time:e.start_time?.slice(0,5)??"Hora pendiente",kind:"parish" as const}))].sort((a,b)=>a.date.localeCompare(b.date)).map(item=><Link className={`calendar-agenda-card calendar-agenda-${item.kind}`} href={item.href} key={item.kind+item.id}>
+            {[...(monthCelebrations??[]).map(c=>({id:c.id,date:c.celebration_date,title:c.title,detail:c.rank_label,href:`/calendario/celebracion/${c.id}`,time:"Celebración litúrgica",kind:"liturgical" as const})),...(events??[]).map(e=>({id:e.id,date:e.start_date??"",title:e.name,detail:[e.location,e.category].filter(Boolean).join(" · "),href:`/m/eventos/${e.id}?returnTo=calendario`,time:e.start_time?.slice(0,5)??"Hora pendiente",kind:"parish" as const}))].sort((a,b)=>a.date.localeCompare(b.date)).map(item=><Link className={`calendar-agenda-card calendar-agenda-${item.kind}`} href={item.href} key={item.kind+item.id}>
               <span className="calendar-agenda-date"><strong>{item.date.slice(8,10)}</strong><small>{item.date?dateLabel(item.date,{month:"short"}):"s/f"}</small></span>
               <span className="calendar-agenda-main">
                 <small className="calendar-agenda-type">{item.kind==="liturgical"?"✦ AÑO LITÚRGICO":"● VIDA PARROQUIAL"}</small>
