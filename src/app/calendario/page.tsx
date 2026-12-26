@@ -109,7 +109,7 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
   });
   const groups=sections.map(s=>({...s,items:filtered.filter(c=>c.section_id===s.id)})).filter(s=>s.items.length>0);
   const ordinary=seasons.filter(s=>s.season_key.includes("ordinario"));
-  const ferialItems:{date:string;weekday:string;season:string}[]=[];
+  const ferialItems:{date:string;weekday:string;season:string;isSunday:boolean}[]=[];
   if(showFerial){
     const special=new Set(celebrations.map(c=>c.celebration_date));
     for(const s of ordinary){
