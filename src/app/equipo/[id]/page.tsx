@@ -8,7 +8,7 @@ export default async function EditarPerfilEquipoPage({params}:{params:Promise<{i
  const {id}=await params,sb=await db(),{data:allowed}=await sb.rpc("has_perm",{p:"equipo.administrar"});
  if(!allowed)notFound();
  const [{data:profile},{data:details},{data:community},{data:pastorals},{data:chapels}]=await Promise.all([
-  sb.from("profiles").select("id,first_name,last_name,avatar_url,email").eq("id",id).maybeSingle(),
+  sb.from("profiles").select("id,first_name,last_name,avatar_url,email,user_id").eq("id",id).maybeSingle(),
   sb.from("profile_private_details").select("birth_date").eq("profile_id",id).maybeSingle(),
   sb.from("user_communities").select("pastoral_id,chapel_id").eq("profile_id",id).limit(1).maybeSingle(),
   sb.from("pastorals").select("id,name").is("archived_at",null).order("name"),

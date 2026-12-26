@@ -410,13 +410,13 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   const pastoralId=String(formData.get("pastoral_id")??"").trim();
   const chapelId=String(formData.get("chapel_id")??"").trim();
   if(!/^[0-9a-f-]{36}$/i.test(profileId)||!firstName||!lastName)return {ok:false,message:"Completa el nombre y apellido."};
-  const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id").eq("id",profileId).maybeSingle();
+  const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id,avatar_url").eq("id",profileId).maybeSingle();
   if(targetError||!target)return {ok:false,message:"No encontramos ese perfil."};
   const isOwner=target.user_id===user.id;
   const {data:canManage}=await supabase.rpc("has_perm",{p:"equipo.administrar"});
   if(!isOwner&&!canManage)return {ok:false,message:"No tienes permiso para editar este perfil."};
   if(birthDate&&ageFromBirthDate(birthDate)===null)return {ok:false,message:"Revisa la fecha de nacimiento. La edad admitida es de 1 a 110 años."};
-  if(avatarUrl){
+  if(avatarUrl && avatarUrl!==target.avatar_url){
     try{
       const parsed=new URL(avatarUrl),projectUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
       if(!projectUrl||parsed.protocol!=="https:"||parsed.origin!==new URL(projectUrl).origin
@@ -433,6 +433,7 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   }
   const profileUpdate:Record<string,unknown>={first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()};
   if(canManage && formData.has("email")){
+    if(target.user_id)return {ok:false,message:"Esta cuenta ya está vinculada. Su correo de acceso debe cambiarse mediante el proceso seguro de autenticación."};
     if(emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))return {ok:false,message:"Escribe un correo electrónico válido."};
     profileUpdate.email=emailValue||null;
   }
