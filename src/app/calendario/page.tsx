@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck, ArrowUpRight, MapPin, Clock3, PencilLine } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck, ArrowUpRight, PencilLine } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { crearCelebracionLiturgica, crearSeccionLiturgica } from "@/app/actions";
@@ -194,7 +194,7 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
                 <div className="liturgical-item-main"><Link href={`/calendario/celebracion/${c.id}`} className="liturgical-event-link">{c.title}<ArrowUpRight size={13}/></Link><div className="liturgical-meta"><span>{dateLabel(c.celebration_date,{weekday:"long",year:"numeric"})}</span><span>{scopeLabel[c.scope]??c.scope}</span>{c.is_transfer&&c.original_date?<span>Trasladada desde {dateLabel(c.original_date)}</span>:null}</div>
                   {c.notes?<p>{c.notes}</p>:null}{c.source_url?<a href={c.source_url} target="_blank" rel="noreferrer" className="source-link">{c.source_title??"Fuente litúrgica"} ↗</a>:null}
                 </div><div className="liturgical-item-tags"><span className="liturgical-rank" style={{borderColor:c.liturgical_color}}>{c.rank_label}</span><Link href={`/calendario/celebracion/${c.id}`} className="liturgical-edit-chip"><PencilLine size={11}/> Editar</Link>{c.verification_status==="pendiente_revision"?<span className="badge badge-warning">Verificar Ordo</span>:null}</div>
-              </article>)}
+              </div>)}
             </div>
           </details>)}
         </div>}
