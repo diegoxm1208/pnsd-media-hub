@@ -48,6 +48,9 @@ Deno.serve(async (req: Request) => {
     if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username)) return response(400, {error:"El usuario debe tener entre 3 y 24 caracteres: letras, números, punto, guion o guion bajo."});
     if (password.length < 10) return response(400, {error:"La contraseña debe tener al menos 10 caracteres."});
 
+    if (!/^PNSD-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(activationCode)) return response(400, {error:"Introduce el código de activación entregado por administración."});
+    const activationCodeHash = await hash(activationCode);
+
     const admin = createClient(url, secretKey, {auth:{persistSession:false,autoRefreshToken:false}});
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const ipHash = await hash(ip);
