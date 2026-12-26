@@ -43,6 +43,7 @@ Deno.serve(async (req: Request) => {
     const profileId = String(body.profile_id ?? "");
     const username = String(body.username ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
+    const activationCode = String(body.activation_code ?? "").trim().toUpperCase();
     if (!/^[0-9a-f-]{36}$/i.test(profileId)) return response(400, {error:"Selecciona un perfil válido."});
     if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username)) return response(400, {error:"El usuario debe tener entre 3 y 24 caracteres: letras, números, punto, guion o guion bajo."});
     if (password.length < 10) return response(400, {error:"La contraseña debe tener al menos 10 caracteres."});
@@ -57,7 +58,7 @@ Deno.serve(async (req: Request) => {
     if (attemptError) return response(500,{error:"No pudimos validar el registro."});
 
     const [{data:profile,error:profileError},{data:usedProfile},{data:usedRequest}] = await Promise.all([
-      admin.from("profiles").select("id,status,user_id,username").eq("id",profileId).maybeSingle(),
+      admin.from("profiles").select("id,status,user_id,username,activation_code_hash,activation_code_expires_at").eq("id",profileId).maybeSingle(),
       admin.from("profiles").select("id").ilike("username",username).maybeSingle(),
       admin.from("profile_link_requests").select("id").ilike("requester_username",username).maybeSingle(),
     ]);
@@ -65,6 +66,7 @@ Deno.serve(async (req: Request) => {
       return response(400,{error:"Este perfil no está disponible para crear acceso. Contacta a administración."});
     }
     if(usedProfile||usedRequest)return response(409,{error:"Ese nombre de usuario ya está ocupado. Prueba con otro."});
+    if(profile.activation_code_hash!==activationCodeHash||!profile.activation_code_expires_at||new Date(profile.activation_code_expires_at).getTime()<=Date.now()) return response(403,{error:"El código de activación no es válido o ya venció. Pide uno nuevo a administración."});
 
     const email=username+"@accounts.pnsd.invalid";
     const {data:created,error:createError}=await admin.auth.admin.createUser({
@@ -72,15 +74,16 @@ Deno.serve(async (req: Request) => {
     });
     if(createError||!created.user)return response(409,{error:"No se pudo crear el acceso. Ese usuario puede estar ocupado; prueba con otro."});
 
-    const {error:requestError}=await admin.from("profile_link_requests").insert({
-      profile_id:profileId,requester_user_id:created.user.id,requester_email:email,
-      requester_username:username,status:"pendiente"
-    });
-    if(requestError){
+    const {data:linked,error:linkError}=await admin.from("profiles").update({
+      user_id:created.user.id,username,status:"activo",activation_code_hash:null,
+      activation_code_expires_at:null,updated_at:new Date().toISOString()
+    }).eq("id",profileId).is("user_id",null).eq("activation_code_hash",activationCodeHash)
+      .gt("activation_code_expires_at",new Date().toISOString()).select("id").maybeSingle();
+    if(linkError||!linked){
       await admin.auth.admin.deleteUser(created.user.id);
-      return response(409,{error:"No se pudo solicitar la vinculación. Puede que ya exista una solicitud para ese perfil."});
+      return response(409,{error:"No se pudo vincular automáticamente. El código puede haberse utilizado o el perfil ya tiene una cuenta."});
     }
-    return response(200,{ok:true,username,message:"Cuenta creada. Administración debe aprobar la vinculación del perfil antes de habilitar el acceso."});
+    return response(200,{ok:true,username,message:"Cuenta creada y perfil vinculado automáticamente. Ya puedes completar tu información."});
   } catch {
     return response(500,{error:"No se pudo completar el registro. Inténtalo nuevamente."});
   }
