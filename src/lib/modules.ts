@@ -141,13 +141,16 @@ export const MODULES: Record<string, ModuleConfig> = {
 export const NAV_ITEMS = [
   { label: "Inicio", href: "/", icon: "home", group: "GENERAL" },
   { label: "Calendario", href: "/calendario", icon: "calendar", group: "GENERAL" },
+  { label: "Mis tareas", href: "/mis-tareas", icon: "check", group: "TRABAJO" },
   { label: "Tareas", href: "/m/tareas", icon: "check", group: "TRABAJO" },
+  { label: "Tablero", href: "/tablero", icon: "check", group: "TRABAJO" },
   { label: "Producciones", href: "/m/producciones", icon: "clapperboard", group: "TRABAJO" },
   { label: "Entregables", href: "/m/entregables", icon: "package", group: "TRABAJO" },
   { label: "Campañas", href: "/m/campanas", icon: "megaphone", group: "TRABAJO" },
   { label: "Publicaciones", href: "/m/publicaciones", icon: "send", group: "TRABAJO" },
   { label: "Solicitudes", href: "/m/solicitudes", icon: "inbox", group: "COLABORACIÓN" },
   { label: "Inbox inteligente", href: "/m/inbox", icon: "sparkles", group: "COLABORACIÓN" },
+  { label: "Media Drop", href: "/media-drop", icon: "inbox", group: "COLABORACIÓN" },
   { label: "Biblioteca", href: "/m/biblioteca", icon: "library", group: "COLABORACIÓN" },
   { label: "Equipo", href: "/equipo", icon: "users", group: "ORGANIZACIÓN" },
   { label: "Centro de Control", href: "/admin", icon: "settings", group: "ORGANIZACIÓN" }
