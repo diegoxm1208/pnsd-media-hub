@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Image, Users, Music2, MessageCircle, Globe2, Video, FileText, ExternalLink, PencilLine, LayoutList, PanelsTopLeft } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Image, Users, Music2, MessageCircle, Globe2, Video, Youtube, FileText, ExternalLink, PencilLine, LayoutList, PanelsTopLeft } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { archivarRegistro } from "@/app/actions";
@@ -131,7 +131,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
               const notes = String(row.notes ?? "").trim();
               const platformIcons: Record<string, typeof Image> = {
                 Instagram: Image, Facebook: Users, TikTok: Music2, WhatsApp: MessageCircle,
-                "Sitio web": Globe2, YouTube: Video
+                "Sitio web": Globe2, "YouTube": Youtube
               };
               const PlatformIcon = platformIcons[platform] ?? FileText;
               return (
