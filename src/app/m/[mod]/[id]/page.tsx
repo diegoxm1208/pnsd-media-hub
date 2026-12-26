@@ -48,7 +48,7 @@ export default async function EditRecordPage({ params, searchParams }: {
       ...(assignments ?? []).map(item => String(item.profile_id))
     ]));
     const { data: profiles } = await supabase.from("profiles")
-      .select("id,first_name,last_name,status")
+      .select("id,first_name,last_name,status,user_id")
       .order("last_name")
       .limit(250);
     teamMembers = (profiles ?? [])
@@ -56,7 +56,8 @@ export default async function EditRecordPage({ params, searchParams }: {
       .map(person => ({
         id: person.id,
         name: [person.first_name,person.last_name].filter(Boolean).join(" ") || "Integrante sin nombre",
-        status: person.status ?? "inactivo"
+        status: person.status ?? "inactivo",
+        hasAccess: Boolean(person.user_id)
       }));
   }
 
