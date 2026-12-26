@@ -38,7 +38,7 @@ export default async function EditRecordPage({ params, searchParams }: {
     ? await supabase.rpc("is_member")
     : await supabase.rpc("has_perm", { p: editPermission });
 
-  let teamMembers: {id:string;name:string;status:string}[] = [];
+  let teamMembers: {id:string;name:string;status:string;hasAccess:boolean}[] = [];
   let assignedMemberIds: string[] = [];
   if (mod === "tareas") {
     const { data: assignments } = await supabase.from("task_assignments")

@@ -13,7 +13,7 @@ export default async function NewRecordPage({ params, searchParams }: {
   const config = MODULES[mod];
   if (!config) notFound();
 
-  let teamMembers: {id:string;name:string;status:string}[] = [];
+  let teamMembers: {id:string;name:string;status:string;hasAccess:boolean}[] = [];
   if (mod === "tareas") {
     const supabase = await db();
     const { data: profiles } = await supabase.from("profiles")
