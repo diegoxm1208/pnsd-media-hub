@@ -363,19 +363,15 @@ export async function guardarPreferencias(formData: FormData) {
   redirect("/notificaciones?guardado=1");
 }
 
-export async function solicitarVinculacion(profileId: string, activationCode: string): Promise<{ok:boolean;message:string}> {
+export async function solicitarVinculacion(profileId: string): Promise<{ok:boolean;message:string}> {
   const supabase = await db();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return {ok:false,message:"Primero crea tu cuenta o inicia sesión."};
+  if (authError || !user) return {ok:false,message:"Primero inicia sesión."};
   if (!/^[0-9a-f-]{36}$/i.test(profileId)) return {ok:false,message:"El perfil seleccionado no es válido."};
-  const code=activationCode.trim().toUpperCase();
-  if(!/^PNSD-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(code))return {ok:false,message:"Escribe el código de activación que te entregó administración."};
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
-  const codeHash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
-  const {data,error}=await supabase.rpc("claim_profile_with_activation_code",{p_profile_id:profileId,p_code_hash:codeHash});
-  if(error||data!==true)return {ok:false,message:"El código no es válido, ya fue utilizado o venció. Pide uno nuevo a administración."};
+  const {data,error}=await supabase.rpc("claim_profile_from_account",{p_profile_id:profileId});
+  if(error||data!==true)return {ok:false,message:"Este perfil ya tiene una cuenta o no está disponible. Comprueba que seleccionaste tu nombre."};
   revalidatePath("/");revalidatePath("/mi-perfil");revalidatePath("/equipo");revalidatePath("/activar");
-  return {ok:true,message:"¡Perfil vinculado automáticamente! Ya puedes completar tu información."};
+  return {ok:true,message:"Perfil vinculado. Entrando a tu espacio…"};
 }
 
 export async function resolverSolicitudVinculacion(formData: FormData) {
@@ -486,20 +482,4 @@ export async function archivarOpcionComunidad(formData: FormData) {
   if (error) redirect("/admin/catalogos?error=archivar");
   revalidatePath("/admin/catalogos"); revalidatePath("/mi-perfil"); revalidatePath("/activar");
   redirect("/admin/catalogos?archivado=1");
-}
-
-
-export async function generarCodigoActivacion(profileId:string):Promise<{ok:boolean;code?:string;message:string}>{
-  const supabase=await requirePermission("equipo.administrar");
-  if(!/^[0-9a-f-]{36}$/i.test(profileId))return {ok:false,message:"Perfil no válido."};
-  const bytes=crypto.getRandomValues(new Uint8Array(8));
-  const hex=Array.from(bytes).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-  const code=`PNSD-${hex.slice(0,4)}-${hex.slice(4,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}`;
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
-  const codeHash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
-  const expiresAt=new Date(Date.now()+72*60*60*1000).toISOString();
-  const {data,error}=await supabase.from("profiles").update({activation_code_hash:codeHash,activation_code_expires_at:expiresAt}).eq("id",profileId).is("user_id",null).select("id").maybeSingle();
-  if(error||!data)return {ok:false,message:"No se pudo generar el código. El perfil quizá ya tiene una cuenta vinculada."};
-  revalidatePath("/equipo");revalidatePath("/equipo/"+profileId);
-  return {ok:true,code,message:"Código válido durante 72 horas. Se muestra una sola vez; cópialo y entrégalo en privado."};
 }
