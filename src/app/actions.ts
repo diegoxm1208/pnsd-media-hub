@@ -88,8 +88,12 @@ export async function guardarRegistro(formData: FormData) {
   if (!titleField) redirect(`/m/${moduleKey}/nuevo?error=campos`);
 
   const isTask = config.table === "tasks";
+  const primaryAssigneeId = isTask ? String(formData.get("primary_assignee_id") ?? "").trim() : "";
+  const collaboratorIds = isTask
+    ? formData.getAll("collaborator_ids").map(value => String(value).trim()).filter(Boolean)
+    : [];
   const assigneeIds = isTask
-    ? Array.from(new Set(formData.getAll("assignee_ids").map(value => String(value).trim()).filter(Boolean))).slice(0, 50)
+    ? Array.from(new Set([primaryAssigneeId, ...collaboratorIds].filter(Boolean))).slice(0, 50)
     : [];
   let previousAssigneeIds: string[] = [];
   let currentProfileId: string | null = null;
@@ -123,7 +127,7 @@ export async function guardarRegistro(formData: FormData) {
       }
     }
 
-    row.owner_id = assigneeIds[0] ?? null;
+    row.owner_id = primaryAssigneeId || assigneeIds[0] || null;
     if (!row.status) row.status = assigneeIds.length ? "Asignada" : "Pendiente";
     if (!id && currentProfileId) row.created_by = currentProfileId;
   }
@@ -156,7 +160,7 @@ export async function guardarRegistro(formData: FormData) {
     const assignmentRows = assigneeIds.map((profileId, index) => ({
       task_id: savedId,
       profile_id: profileId,
-      assignment_role: index === 0 ? "Responsable" : "Colaborador",
+      assignment_role: profileId === row.owner_id ? "Responsable" : "Colaborador",
       assigned_by: currentProfileId
     }));
     if (assignmentRows.length) {
