@@ -17,8 +17,29 @@ function due(value?:string|null){
 }
 export default async function BoardPage(){
  const supabase=await db();
- const {data:tasks,error}=await supabase.from("tasks").select("id,name,status,due_date,priority,description").is("archived_at",null).order("due_date",{ascending:true,nullsFirst:false}).limit(500);
+ const {data:tasks,error}=await supabase.from("tasks").select("id,name,status,due_date,priority,description,owner_id").is("archived_at",null).order("due_date",{ascending:true,nullsFirst:false}).limit(500);
  const rows=tasks??[];
+ const assigneeNamesByTask=new Map<string,string[]>();
+ if(rows.length){
+  const taskIds=rows.map(task=>String(task.id));
+  const [{data:profiles},{data:assignments}]=await Promise.all([
+   supabase.from("profiles").select("id,first_name,last_name"),
+   supabase.from("task_assignments").select("task_id,profile_id").in("task_id",taskIds)
+  ]);
+  const names=new Map((profiles??[]).map(person=>[String(person.id),[person.first_name,person.last_name].filter(Boolean).join(" ")||"Integrante"]));
+  for(const assignment of assignments??[]){
+   const taskId=String(assignment.task_id);
+   const personName=names.get(String(assignment.profile_id));
+   if(personName)assigneeNamesByTask.set(taskId,[...(assigneeNamesByTask.get(taskId)??[]),personName]);
+  }
+  for(const task of rows){
+   const taskId=String(task.id);
+   if(!assigneeNamesByTask.has(taskId)&&task.owner_id){
+    const personName=names.get(String(task.owner_id));
+    if(personName)assigneeNamesByTask.set(taskId,[personName]);
+   }
+  }
+ }
  const open=rows.filter(t=>!["Completada","Cancelada","No aplica"].includes(t.status??"")).length;
  return <>
   <PageHeading eyebrow="OPERACIÓN DEL EQUIPO" title="Tablero" description="Una vista Kanban del trabajo, desde la planificación hasta el cierre." action={<Link href="/m/tareas/nuevo" className="btn-primary"><ListTodo size={14}/> Nueva tarea</Link>}/>
@@ -36,6 +57,7 @@ export default async function BoardPage(){
         <span className="board-card-top"><span className={`badge ${column.tone}`}>{column.name}</span><ArrowUpRight size={13} className="muted"/></span>
         <strong>{task.name}</strong>
         {task.description?<p>{task.description}</p>:null}
+        <span className="board-assignee-label">{assigneeNamesByTask.get(String(task.id))?.join(" · ")??"Sin asignar"}</span>
         <span className="board-card-foot"><span><Clock3 size={11}/>{due(task.due_date)}</span><span>{task.priority??"Normal"}</span></span>
        </Link>)}
       </div>
