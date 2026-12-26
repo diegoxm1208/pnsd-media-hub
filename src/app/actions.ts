@@ -26,11 +26,12 @@ async function requirePermission(permission: string) {
 }
 
 export async function iniciarSesion(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "/");
-  if (!email || !password) redirect("/login?error=datos");
+  if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username) || !password) redirect("/login?error=datos");
   const supabase = await db();
+  const email = username + "@accounts.pnsd.invalid";
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect("/login?error=credenciales");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
@@ -361,13 +362,22 @@ export async function solicitarVinculacion(profileId: string): Promise<{ok:boole
   const { data: existingProfile, error: existingError } = await supabase.from("profiles").select("id").eq("user_id",user.id).maybeSingle();
   if (existingError) return {ok:false,message:"No pudimos comprobar tu cuenta."};
   if (existingProfile) return {ok:false,message:"Esta cuenta ya está vinculada a un perfil. Entra a tu espacio personal."};
+  const internalEmail = (user.email ?? "").toLowerCase();
+  const [username, domain] = internalEmail.split("@");
+  if (domain !== "accounts.pnsd.invalid" || !/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username ?? "")) {
+    return {ok:false,message:"Esta cuenta no tiene un usuario PNSD válido. Contacta a administración."};
+  }
+  const { data: pending } = await supabase.from("profile_link_requests")
+    .select("id").eq("requester_user_id", user.id).eq("profile_id", profileId).eq("status", "pendiente").maybeSingle();
+  if (pending) return {ok:true,message:"Tu solicitud ya está pendiente de revisión por administración."};
   const { error } = await supabase.from("profile_link_requests").insert({
-    profile_id:profileId, requester_user_id:user.id, requester_email:(user.email??"").toLowerCase(), status:"pendiente"
+    profile_id:profileId, requester_user_id:user.id, requester_email:internalEmail,
+    requester_username:username, status:"pendiente"
   });
   if (error) {
     if (error.code==="23505") return {ok:false,message:"Ya existe una solicitud pendiente para ese perfil."};
-    if (error.code==="42501") return {ok:false,message:"No podemos vincular ese perfil. Verifica el correo registrado o contacta a administración."};
-    return {ok:false,message:"No se pudo enviar la solicitud. Comprueba el correo y vuelve a intentarlo."};
+    if (error.code==="42501") return {ok:false,message:"No podemos vincular ese perfil. Contacta a administración."};
+    return {ok:false,message:"No se pudo enviar la solicitud. Inténtalo nuevamente o contacta a administración."};
   }
   revalidatePath("/equipo");
   return {ok:true,message:"Solicitud enviada. Administración revisará tu identidad antes de activar el perfil."};
