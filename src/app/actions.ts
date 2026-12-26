@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
 import { MODULES } from "@/lib/modules";
@@ -349,4 +351,101 @@ export async function guardarPreferencias(formData: FormData) {
   });
   if (error) redirect("/notificaciones?error=preferencias");
   redirect("/notificaciones?guardado=1");
+}
+
+export async function solicitarVinculacion(profileId: string): Promise<{ok:boolean;message:string}> {
+  const supabase = await db();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return {ok:false,message:"Primero crea tu cuenta o inicia sesión."};
+  if (!/^[0-9a-f-]{36}$/i.test(profileId)) return {ok:false,message:"El perfil seleccionado no es válido."};
+  const { data: existingProfile, error: existingError } = await supabase.from("profiles").select("id").eq("user_id",user.id).maybeSingle();
+  if (existingError) return {ok:false,message:"No pudimos comprobar tu cuenta."};
+  if (existingProfile) return {ok:false,message:"Esta cuenta ya está vinculada a un perfil. Entra a tu espacio personal."};
+  const { error } = await supabase.from("profile_link_requests").insert({
+    profile_id:profileId, requester_user_id:user.id, requester_email:(user.email??"").toLowerCase(), status:"pendiente"
+  });
+  if (error) {
+    if (error.code==="23505") return {ok:false,message:"Ya existe una solicitud pendiente para ese perfil."};
+    if (error.code==="42501") return {ok:false,message:"No podemos vincular ese perfil. Verifica el correo registrado o contacta a administración."};
+    return {ok:false,message:"No se pudo enviar la solicitud. Comprueba el correo y vuelve a intentarlo."};
+  }
+  revalidatePath("/equipo");
+  return {ok:true,message:"Solicitud enviada. Administración revisará tu identidad antes de activar el perfil."};
+}
+
+export async function resolverSolicitudVinculacion(formData: FormData) {
+  const supabase = await requirePermission("equipo.administrar");
+  const id = String(formData.get("request_id")??"");
+  const decision = String(formData.get("decision")??"");
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !["aprobar","rechazar"].includes(decision)) redirect("/equipo?error=solicitud");
+  const { error } = await supabase.rpc("resolve_profile_link_request", {p_request_id:id,p_approve:decision==="aprobar"});
+  if (error) redirect("/equipo?error=solicitud");
+  revalidatePath("/equipo"); revalidatePath("/activar");
+  redirect("/equipo?solicitud="+(decision==="aprobar"?"aprobada":"rechazada"));
+}
+
+function ageFromBirthDate(value: string): number | null {
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if(!match)return null;
+  const y=Number(match[1]),m=Number(match[2]),d=Number(match[3]);
+  const parsed=new Date(Date.UTC(y,m-1,d));
+  if(parsed.getUTCFullYear()!==y||parsed.getUTCMonth()+1!==m||parsed.getUTCDate()!==d)return null;
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Panama",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const today=Object.fromEntries(parts.map(p=>[p.type,Number(p.value)]));
+  let age=today.year-y;
+  if(today.month<m||(today.month===m&&today.day<d))age--;
+  return age>=1&&age<=110?age:null;
+}
+
+export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;message:string}> {
+  const supabase=await db();
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user)return {ok:false,message:"Tu sesión expiró. Vuelve a iniciar sesión."};
+  const profileId=String(formData.get("profile_id")??"");
+  const firstName=String(formData.get("first_name")??"").trim().slice(0,80);
+  const lastName=String(formData.get("last_name")??"").trim().slice(0,100);
+  const birthDate=String(formData.get("birth_date")??"").trim();
+  const avatarUrl=String(formData.get("avatar_url")??"").trim();
+  const pastoralId=String(formData.get("pastoral_id")??"").trim();
+  const chapelId=String(formData.get("chapel_id")??"").trim();
+  if(!/^[0-9a-f-]{36}$/i.test(profileId)||!firstName||!lastName)return {ok:false,message:"Completa el nombre y apellido."};
+  const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id").eq("id",profileId).maybeSingle();
+  if(targetError||!target)return {ok:false,message:"No encontramos ese perfil."};
+  const isOwner=target.user_id===user.id;
+  const {data:canManage}=await supabase.rpc("has_perm",{p:"equipo.administrar"});
+  if(!isOwner&&!canManage)return {ok:false,message:"No tienes permiso para editar este perfil."};
+  if(birthDate&&ageFromBirthDate(birthDate)===null)return {ok:false,message:"Revisa la fecha de nacimiento. La edad admitida es de 1 a 110 años."};
+  if(avatarUrl){
+    try{
+      const parsed=new URL(avatarUrl),projectUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if(!projectUrl||parsed.protocol!=="https:"||parsed.origin!==new URL(projectUrl).origin
+        ||!parsed.pathname.startsWith("/storage/v1/object/public/profile-photos/"+profileId+"/"))throw new Error();
+    }catch{return {ok:false,message:"La foto debe ser una imagen subida al espacio de fotos del perfil."};}
+  }
+  if(pastoralId){
+    const {data}=await supabase.from("pastorals").select("id").eq("id",pastoralId).is("archived_at",null).maybeSingle();
+    if(!data)return {ok:false,message:"El apostolado seleccionado ya no está disponible."};
+  }
+  if(chapelId){
+    const {data}=await supabase.from("chapels").select("id").eq("id",chapelId).is("archived_at",null).maybeSingle();
+    if(!data)return {ok:false,message:"La capilla seleccionada ya no está disponible."};
+  }
+  const {error:profileError}=await supabase.from("profiles").update({
+    first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()
+  }).eq("id",profileId);
+  if(profileError)return {ok:false,message:"No se pudo guardar el nombre o la foto."};
+  const {error:detailsError}=await supabase.from("profile_private_details").upsert({
+    profile_id:profileId,birth_date:birthDate||null,age:birthDate?ageFromBirthDate(birthDate):null,updated_at:new Date().toISOString()
+  },{onConflict:"profile_id"});
+  if(detailsError)return {ok:false,message:"Se guardó el nombre, pero no pudimos actualizar la fecha de nacimiento."};
+  const {error:deleteError}=await supabase.from("user_communities").delete().eq("profile_id",profileId);
+  if(deleteError)return {ok:false,message:"Se guardaron los datos personales, pero no pudimos actualizar la comunidad."};
+  if(pastoralId||chapelId){
+    const {error:communityError}=await supabase.from("user_communities").insert({
+      profile_id:profileId,pastoral_id:pastoralId||null,chapel_id:chapelId||null
+    });
+    if(communityError)return {ok:false,message:"Se guardaron los datos personales, pero no pudimos guardar la capilla o el apostolado."};
+  }
+  revalidatePath("/mi-perfil");revalidatePath("/equipo");revalidatePath("/equipo/"+profileId);revalidatePath("/");
+  return {ok:true,message:"Perfil actualizado correctamente."};
 }
