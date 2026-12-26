@@ -3,7 +3,7 @@ import { ArrowLeft, Save, UserRoundCheck, Users } from "lucide-react";
 import { guardarRegistro } from "@/app/actions";
 import type { Field, ModuleConfig } from "@/lib/modules";
 
-type TeamMember = { id: string; name: string; status: string };
+type TeamMember = { id: string; name: string; status: string; hasAccess: boolean };
 
 function displayValue(value: unknown, type?: string): string {
   if (value == null) return "";
@@ -43,7 +43,7 @@ function TaskAssignees({ members, primaryId, collaboratorIds }: { members: TeamM
         <label htmlFor="primary_assignee_id">Responsable principal</label>
         <select id="primary_assignee_id" name="primary_assignee_id" className="select" defaultValue={primaryId}>
           <option value="">Sin responsable principal</option>
-          {members.map(member => <option value={member.id} key={member.id}>{member.name}{member.status !== "activo" ? " · no activo" : ""}</option>)}
+          {members.map(member => <option value={member.id} key={member.id}>{member.name}{member.status !== "activo" ? " · no activo" : !member.hasAccess ? " · sin acceso" : ""}</option>)}
         </select>
       </div>
       <div className="task-assignee-subheading"><Users size={14}/><span>Colaboradores adicionales</span></div>
@@ -59,7 +59,7 @@ function TaskAssignees({ members, primaryId, collaboratorIds }: { members: TeamM
               <label className={`task-assignee-option ${checked ? "task-assignee-selected" : ""}`} key={member.id}>
                 <input type="checkbox" name="collaborator_ids" value={member.id} defaultChecked={checked} />
                 <span className="task-assignee-avatar">{member.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</span>
-                <span className="task-assignee-copy"><strong>{member.name}</strong><small>{inactive ? "Asignación existente · integrante no activo" : "Integrante activo"}</small></span>
+                <span className="task-assignee-copy"><strong>{member.name}</strong><small>{inactive ? "Asignación existente · integrante no activo" : member.hasAccess ? "Integrante activo" : "Activo · aún sin cuenta de acceso"}</small></span>
                 {checked ? <span className="task-assignee-check">✓</span> : null}
               </label>
             );
