@@ -34,9 +34,10 @@ export default async function BoardPage(){
   }
   for(const task of rows){
    const taskId=String(task.id);
-   if(!assigneeNamesByTask.has(taskId)&&task.owner_id){
+   if(task.owner_id){
     const personName=names.get(String(task.owner_id));
-    if(personName)assigneeNamesByTask.set(taskId,[personName]);
+    const assigned=assigneeNamesByTask.get(taskId)??[];
+    if(personName&&!assigned.includes(personName))assigneeNamesByTask.set(taskId,[personName,...assigned]);
    }
   }
  }
