@@ -118,7 +118,7 @@ export const MODULES: Record<string, ModuleConfig> = {
     table: "publications", permission: "operacion.administrar", icon: "send",
     fields: [
       { name: "title", label: "Título", required: true },
-      { name: "platform", label: "Plataforma", type: "select", options: ["Instagram", "Facebook", "TikTok", "WhatsApp", "Sitio web", "YouTube"] },
+      { name: "platform", label: "Plataforma", type: "select", required: true, options: ["Instagram", "Facebook", "TikTok", "WhatsApp", "Sitio web", "YouTube"] },
       { name: "format", label: "Formato", type: "select", options: ["Feed", "Carrusel", "Historia", "Reel", "Video largo", "Transmisión en vivo", "Aviso institucional"] },
       { name: "scheduled_at", label: "Fecha y hora de publicación", type: "datetime-local" },
       { name: "publication_status", label: "Estado", type: "select", options: ["Planificada", "En preparación", "En revisión", "Aprobada", "Publicada", "Cancelada"] },
