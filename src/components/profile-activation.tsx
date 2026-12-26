@@ -41,7 +41,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   const result=await solicitarVinculacion(id,code);
   setBusy(false);
   if(!result.ok){setError(result.message);return;}
-  setMessage(result.message);router.refresh();
+  setMessage(result.message);if(result.ok){router.replace("/");}else{router.refresh();}
  }
 
  async function account(event:FormEvent<HTMLFormElement>){
