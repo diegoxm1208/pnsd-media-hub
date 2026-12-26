@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Centro de operaciones del Equipo de Medios de la Parroquia Nuestra Señora de los Dolores.",
   applicationName: "PNSD Media Hub",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" }
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "PNSD Hub" }
 };
 
 export const viewport: Viewport = {
@@ -20,10 +21,14 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let userName = "Mi cuenta";
   let roleName = "Integrante";
+  let pendingRequests = 0;
   try {
     const sb = await db();
     const { data: { user } } = await sb.auth.getUser();
     if (user) {
+      const { count } = await sb.from("requests").select("id", { count: "exact", head: true })
+        .is("archived_at", null).in("status", ["Recibida", "En revisión", "Aprobada", "En producción"]);
+      pendingRequests = count ?? 0;
       const { data: profile } = await sb.from("profiles").select("id,first_name,last_name").eq("user_id", user.id).maybeSingle();
       if (profile) userName = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
       if (profile?.id) {
@@ -38,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="es" suppressHydrationWarning>
-      <body><AppShell userName={userName} roleName={roleName}>{children}</AppShell></body>
+      <body><AppShell userName={userName} roleName={roleName} pendingRequests={pendingRequests}>{children}</AppShell></body>
     </html>
   );
 }
