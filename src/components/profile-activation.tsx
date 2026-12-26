@@ -17,6 +17,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
  const [username,setUsername]=useState("");
  const [password,setPassword]=useState("");
  const [confirm,setConfirm]=useState("");
+ const [activationCode,setActivationCode]=useState("");
  const [userId,setUserId]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState(accountConfirmed?"": "");
@@ -35,9 +36,9 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
  },[profiles,search]);
  const selected=profiles.find(p=>p.id===selectedId)??null;
 
- async function requestLink(id:string){
+ async function requestLink(id:string,code:string){
   setBusy(true);setError("");
-  const result=await solicitarVinculacion(id);
+  const result=await solicitarVinculacion(id,code);
   setBusy(false);
   if(!result.ok){setError(result.message);return;}
   setMessage(result.message);router.refresh();
@@ -50,6 +51,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   if(!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(normalizedUsername)){
    setError("El usuario debe tener entre 3 y 24 caracteres: letras, números, punto, guion o guion bajo.");return;
   }
+  if(!/^PNSD-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(activationCode.trim().toUpperCase())){setError("Introduce el código de activación entregado por administración.");return;}
   if(password.length<10){setError("La contraseña debe tener al menos 10 caracteres.");return;}
   if(mode==="crear"&&password!==confirm){setError("Las contraseñas no coinciden.");return;}
 
@@ -58,7 +60,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   const internalEmail=normalizedUsername+"@accounts.pnsd.invalid";
 
   if(mode==="crear"){
-   const {data:created,error:createError}=await sb.functions.invoke("create-account",{body:{profile_id:selected.id,username:normalizedUsername,password}});
+   const {data:created,error:createError}=await sb.functions.invoke("create-account",{body:{profile_id:selected.id,username:normalizedUsername,password,activation_code:activationCode.trim().toUpperCase()}});
    if(createError||created?.error){
     setBusy(false);setError(created?.error??"No se pudo crear el acceso. Inténtalo nuevamente.");return;
    }
@@ -77,7 +79,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   const {data,error:signInError}=await sb.auth.signInWithPassword({email:internalEmail,password});
   if(signInError){setBusy(false);setError("No pudimos iniciar sesión. Revisa tu usuario y contraseña.");return;}
   setUserId(data.user?.id??null);
-  const result=await solicitarVinculacion(selected.id);
+  const result=await solicitarVinculacion(selected.id,activationCode);
   setBusy(false);
   if(!result.ok){setError(result.message);return;}
   setMessage(result.message);router.refresh();
@@ -100,11 +102,12 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   {!filtered.length?<div className="activation-empty">No encontramos coincidencias. Prueba con otro nombre.</div>:null}</div>
   {selected?<section className="surface activation-account">
    <div className="surface-header"><div><h2>Este es mi perfil</h2><p>{selected.first_name} {selected.last_name}</p></div><button type="button" className="btn-secondary" onClick={()=>{setSelectedId("");setError("");setMessage("");}}><ArrowLeft size={13}/> Volver a buscar</button></div>
-   {userId?<div className="surface-body"><p className="muted">Ya iniciaste sesión. Solicita la vinculación de este perfil para que administración la apruebe.</p><button type="button" className="btn-primary" disabled={busy} onClick={()=>requestLink(selected.id)}>{busy?"Enviando solicitud…":"Solicitar vinculación"}</button></div>:
+   {userId?<div className="surface-body"><p className="muted">Ya iniciaste sesión. Introduce el código de un solo uso que te entregó administración y tu perfil quedará vinculado automáticamente.</p><div className="form-field"><label htmlFor="activation-code-signed">Código de activación</label><input id="activation-code-signed" className="input" value={activationCode} onChange={e=>setActivationCode(e.target.value.toUpperCase())} placeholder="PNSD-XXXX-XXXX-XXXX-XXXX" autoComplete="off"/></div><button type="button" className="btn-primary" disabled={busy} style={{marginTop:12}} onClick={()=>requestLink(selected.id,activationCode)}>{busy?"Vinculando…":"Vincular perfil automáticamente"}</button></div>:
    <div className="surface-body">
     <div style={{display:"flex",gap:7,marginBottom:16}}><button type="button" className={mode==="crear"?"btn-primary":"btn-secondary"} onClick={()=>setMode("crear")}>Crear mi usuario</button><button type="button" className={mode==="entrar"?"btn-primary":"btn-secondary"} onClick={()=>setMode("entrar")}>Ya tengo usuario</button></div>
     <form onSubmit={account}>
-     <div className="form-field"><label htmlFor="activation-username">Usuario</label><input id="activation-username" className="input" type="text" required minLength={3} maxLength={24} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} autoComplete="username" placeholder="Ej. juan.perez"/></div>
+     <div className="form-field"><label htmlFor="activation-code">Código de activación</label><input id="activation-code" className="input" required value={activationCode} onChange={e=>setActivationCode(e.target.value.toUpperCase())} placeholder="PNSD-XXXX-XXXX-XXXX-XXXX" autoComplete="off"/><small className="muted">Código de un solo uso entregado por administración.</small></div>
+     <div className="form-field" style={{marginTop:12}}><label htmlFor="activation-username">Usuario</label><input id="activation-username" className="input" type="text" required minLength={3} maxLength={24} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} autoComplete="username" placeholder="Ej. juan.perez"/></div>
      <div className="form-field" style={{marginTop:12}}><label htmlFor="activation-pass">Contraseña</label><input id="activation-pass" className="input" type="password" required minLength={10} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="crear"?"new-password":"current-password"}/><small className="muted">Mínimo 10 caracteres.</small></div>
      {mode==="crear"?<div className="form-field" style={{marginTop:12}}><label htmlFor="activation-confirm">Confirmar contraseña</label><input id="activation-confirm" className="input" type="password" required minLength={10} value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password"/></div>:null}
      <button className="btn-primary" type="submit" disabled={busy} style={{marginTop:18}}>{busy?"Procesando…":mode==="crear"?"Crear usuario y solicitar acceso":"Entrar y solicitar vinculación"}</button>
