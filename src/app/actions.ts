@@ -100,6 +100,10 @@ export async function guardarRegistro(formData: FormData) {
     : await query.insert(row);
 
   if (error) redirect(`/m/${moduleKey}/${id || "nuevo"}?error=guardar`);
+  if (config.table === "events" && formData.get("_return_to") === "calendario") {
+    const month = row.start_date?.slice(0, 7);
+    redirect(`/calendario${month ? `?mes=${month}&guardado=evento` : "?guardado=evento"}`);
+  }
   redirect(`/m/${moduleKey}?guardado=1`);
 }
 
