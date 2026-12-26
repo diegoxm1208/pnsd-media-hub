@@ -4,6 +4,7 @@ import {ArrowLeft} from "lucide-react";
 import {PageHeading} from "@/components/app-shell";
 import {ProfileEditor} from "@/components/profile-editor";
 import {ProfileCredentials} from "@/components/profile-credentials";
+import {ProfileActivationCode} from "@/components/profile-activation-code";
 import {db} from "@/lib/supabase";
 export default async function EditarPerfilEquipoPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params,sb=await db(),{data:allowed}=await sb.rpc("has_perm",{p:"equipo.administrar"});
@@ -20,5 +21,6 @@ export default async function EditarPerfilEquipoPage({params}:{params:Promise<{i
  const role=(assignment?.roles as unknown as {name?:string}|null)?.name??"Integrante";
  return <><PageHeading eyebrow="ADMINISTRACIÓN DEL EQUIPO" title={profile.first_name+" "+profile.last_name} description="Edita los datos personales y la comunidad del integrante." action={<Link href="/equipo" className="btn-secondary"><ArrowLeft size={14}/> Volver al equipo</Link>}/>
  <ProfileEditor profile={profile} birthDate={details?.birth_date??""} pastoralIds={(communities??[]).map(x=>x.pastoral_id).filter(Boolean)} chapelId={(communities??[]).find(x=>x.chapel_id)?.chapel_id??""} pastorals={pastorals??[]} chapels={chapels??[]} roleName={role} adminMode/>
- <ProfileCredentials profileId={profile.id} username={profile.username??null} linked={Boolean(profile.user_id)}/></>;
+ <ProfileCredentials profileId={profile.id} username={profile.username??null} linked={Boolean(profile.user_id)}/>
+ <ProfileActivationCode profileId={profile.id} linked={Boolean(profile.user_id)}/></>;
 }
