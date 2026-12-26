@@ -602,3 +602,9 @@ kbd { font-family: inherit; font-size: 9px; font-weight: 600; padding: 2px 5px; 
   .task-assignee-grid { grid-template-columns:1fr; }
   .task-assignment-picker { padding:11px; }
 }
+
+
+.task-primary-assignee { display:grid; gap:6px; padding:11px; border:1px solid rgba(21,153,199,.28); border-radius:10px; background:rgba(21,153,199,.055); }
+.task-primary-assignee label { color:var(--text); font-size:10px; font-weight:800; }
+.task-assignee-subheading { display:flex; align-items:center; gap:7px; margin-top:2px; color:var(--text); font-size:10px; font-weight:800; }
+.task-assignee-subheading svg { color:var(--muted); }
