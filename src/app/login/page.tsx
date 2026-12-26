@@ -3,7 +3,6 @@ import Link from "next/link";
 import { iniciarSesion } from "@/app/actions";
 import { db } from "@/lib/supabase";
 import { ParishLogo } from "@/components/parish-logo";
-import { ParishLogo } from "@/components/parish-logo";
 
 export default async function LoginPage({ searchParams }: {
   searchParams: Promise<{ error?: string; next?: string; setup?: string }>;
