@@ -27,11 +27,13 @@ export default async function EditRecordPage({ params, searchParams }: {
   const { data: record, error } = await supabase.from(config.table).select("*").eq("id", id).maybeSingle();
   if (error || !record) notFound();
 
-  const editPermission = config.table === "inbox_items"
-    ? "inbox.administrar"
-    : config.permission === "member"
-      ? "operacion.administrar"
-      : config.permission;
+  const editPermission = config.table === "events"
+    ? "member"
+    : config.table === "inbox_items"
+      ? "inbox.administrar"
+      : config.permission === "member"
+        ? "operacion.administrar"
+        : config.permission;
   const { data: canEdit } = editPermission === "member"
     ? await supabase.rpc("is_member")
     : await supabase.rpc("has_perm", { p: editPermission });
