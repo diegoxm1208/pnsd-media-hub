@@ -17,14 +17,15 @@ export default async function NewRecordPage({ params, searchParams }: {
   if (mod === "tareas") {
     const supabase = await db();
     const { data: profiles } = await supabase.from("profiles")
-      .select("id,first_name,last_name,status")
+      .select("id,first_name,last_name,status,user_id")
       .eq("status","activo")
       .order("last_name")
       .limit(250);
     teamMembers = (profiles ?? []).map(person => ({
       id: person.id,
       name: [person.first_name,person.last_name].filter(Boolean).join(" ") || "Integrante sin nombre",
-      status: person.status ?? "activo"
+      status: person.status ?? "activo",
+      hasAccess: Boolean(person.user_id)
     }));
   }
   return (
