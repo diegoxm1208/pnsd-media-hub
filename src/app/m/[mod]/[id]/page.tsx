@@ -68,7 +68,7 @@ export default async function EditRecordPage({ params, searchParams }: {
       <PageHeading eyebrow={config.title.toUpperCase()} title={title}
         description={canEdit ? "Consulta o actualiza la información de este registro." : "Vista de consulta. Tu rol no permite modificar este registro."}
         action={<Link href={returnHref} className="btn-secondary"><ArrowLeft size={14}/> Volver</Link>} />
-      {query.error ? <div className="toast-error">{query.error === "asignacion" ? "La tarea se guardó, pero no se pudieron actualizar todos los responsables. Revisa la selección y vuelve a guardar." : "No se pudo guardar. Revisa tus permisos y los datos introducidos."}</div> : null}
+      {query.error ? <div className="toast-error">{query.error === "asignacion" ? "La tarea se guardó, pero no se pudieron actualizar todos los responsables. Revisa la selección y vuelve a guardar." : query.error === "responsables" ? "Selecciona perfiles activos o conserva las asignaciones que ya tenía la tarea." : "No se pudo guardar. Revisa tus permisos y los datos introducidos."}</div> : null}
       {canEdit ? <RecordForm config={config} moduleKey={mod} record={record as Record<string, unknown>} teamMembers={teamMembers} assignedMemberIds={assignedMemberIds} returnTo={returnToCalendar ? "/calendario" : undefined} /> :
         <section className="surface">
           <div className="surface-header"><div><h2>Información del registro</h2><p>Los datos se muestran según los permisos de tu cuenta.</p></div><span className="badge"><LockKeyhole size={11}/> Solo lectura</span></div>
