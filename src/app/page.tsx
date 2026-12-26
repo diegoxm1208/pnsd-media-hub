@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FolderOpen, Inbox, Sparkles, Users } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
@@ -22,6 +23,11 @@ function Stat({ label, value, note, icon: Icon, tone }: {
 }
 export default async function HomePage() {
   const supabase = await db();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data: linkedProfile } = await supabase.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+    if (!linkedProfile) redirect("/activar");
+  }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Panama", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const greetingHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Panama", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
   const greeting = greetingHour < 12 ? "Buenos días" : greetingHour < 19 ? "Buenas tardes" : "Buenas noches";

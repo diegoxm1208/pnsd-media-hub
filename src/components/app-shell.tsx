@@ -6,7 +6,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import {
   Activity, Archive, Bell, CalendarDays, CheckSquare, ChevronDown, Clapperboard,
   Command, FolderKanban, Home, Inbox, Library, LogOut, Menu, Moon, Package,
-  Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Sun, Users, X
+  Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Sun, Users, UserRound, X
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/modules";
 
@@ -55,7 +55,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
     window.localStorage.setItem("pnsd-theme", next ? "dark" : "light");
   }
 
-  if (pathname === "/login") return <>{children}</>;
+  if (pathname === "/login" || pathname === "/activar" || pathname === "/recuperar-acceso" || pathname === "/restablecer-contrasena") return <>{children}</>;
 
   const groups = ["GENERAL", "TRABAJO", "COLABORACIÓN", "ORGANIZACIÓN"];
   return (
@@ -93,6 +93,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
         </nav>
         <div className="sidebar-bottom">
           <Link href="/informes" className="nav-link"><Activity size={17} /> <span>Informes</span></Link>
+          <Link href="/mi-perfil" className={"nav-link " + (pathname === "/mi-perfil" ? "nav-link-active" : "")}><UserRound size={17}/> <span>Mi perfil</span></Link>
           <div className="sidebar-profile">
             <span className="avatar">{userName.trim().split(/\s+/).map(p => p[0]).slice(0,2).join("").toUpperCase()}</span>
             <span className="profile-copy"><strong>{userName}</strong><small>{roleName}</small></span>

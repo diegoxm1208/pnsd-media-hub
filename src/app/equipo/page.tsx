@@ -1,19 +1,24 @@
 import Link from "next/link";
-import { Plus, Search, Users, UserRound, ShieldCheck } from "lucide-react";
+import { Plus, Search, Users, UserRound, ShieldCheck, Pencil, CheckCircle2 } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
-import { crearIntegrante, cambiarEstadoIntegrante } from "@/app/actions";
+import { crearIntegrante, cambiarEstadoIntegrante, resolverSolicitudVinculacion } from "@/app/actions";
 import { db } from "@/lib/supabase";
+import { PasswordResetButton } from "@/components/password-reset-button";
 
 const statusLabel: Record<string,string> = { invitado:"Invitado", activo:"Activo", inactivo:"Inactivo", suspendido:"Suspendido", archivado:"Archivado" };
-export default async function EquipoPage({ searchParams }: { searchParams:Promise<{q?:string;nuevo?:string;error?:string;creado?:string;actualizado?:string}> }) {
+export default async function EquipoPage({ searchParams }: { searchParams:Promise<{q?:string;nuevo?:string;error?:string;creado?:string;actualizado?:string;solicitud?:string}> }) {
   const params=await searchParams;
   const supabase=await db();
   const [{data:profiles,error}, {data:{user}}] = await Promise.all([
-    supabase.from("profiles").select("id,first_name,last_name,status,email,specialties,availability,created_at").order("last_name").limit(250),
+    supabase.from("profiles").select("id,first_name,last_name,status,email,avatar_url,specialties,availability,created_at").order("last_name").limit(250),
     supabase.auth.getUser()
   ]);
   const {data:canManage}=await supabase.rpc("has_perm",{p:"equipo.administrar"});
   const {data:canSeeContacts}=await supabase.rpc("has_perm",{p:"equipo.contactos"});
+  const {data:pendingLinkRequests}=canManage
+    ? await supabase.from("profile_link_requests").select("id,profile_id,requester_email,created_at").eq("status","pendiente").order("created_at",{ascending:true})
+    : {data:[]};
+  const requestPeople=(pendingLinkRequests??[]).map(request=>({request,profile:(profiles??[]).find(person=>person.id===request.profile_id)}));
   const term=(params.q??"").trim().toLowerCase();
   const people=(profiles??[]).filter(p=>!term || `${p.first_name} ${p.last_name}`.toLowerCase().includes(term));
   return (
@@ -23,6 +28,21 @@ export default async function EquipoPage({ searchParams }: { searchParams:Promis
       {params.error?<div className="toast-error">No se pudo completar la operación. Revisa los datos y los permisos asignados.</div>:null}
       {params.creado?<div className="toast-success">El integrante fue registrado.</div>:null}
       {params.actualizado?<div className="toast-success">El estado fue actualizado.</div>:null}
+      {params.solicitud==="aprobada"?<div className="toast-success">La cuenta quedó vinculada al perfil.</div>:null}
+      {params.solicitud==="rechazada"?<div className="toast-success">La solicitud fue rechazada.</div>:null}
+      {params.error==="solicitud"?<div className="toast-error">No se pudo procesar la solicitud. Puede que ya haya sido atendida o que la cuenta esté vinculada a otro perfil.</div>:null}
+      {canManage && requestPeople.length>0 ? <section className="surface" style={{marginBottom:16}}>
+        <div className="surface-header"><div><h2>Solicitudes para vincular perfiles</h2><p>Confirma que la persona corresponde al registro antes de aprobar.</p></div><span className="badge badge-warning">{requestPeople.length} pendiente(s)</span></div>
+        <div className="surface-body" style={{display:"grid",gap:10}}>
+          {requestPeople.map(({request,profile})=><div className="profile-link-request" key={request.id}>
+            <div><strong>{profile ? profile.first_name+" "+profile.last_name : "Perfil no disponible"}</strong><p className="muted" style={{margin:"4px 0",fontSize:11}}>{request.requester_email}</p><small className="muted">Solicitado: {new Intl.DateTimeFormat("es-PA",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Panama"}).format(new Date(request.created_at))}</small></div>
+            <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+              <form action={resolverSolicitudVinculacion}><input type="hidden" name="request_id" value={request.id}/><input type="hidden" name="decision" value="aprobar"/><button className="btn-primary" type="submit"><CheckCircle2 size={13}/> Aprobar</button></form>
+              <form action={resolverSolicitudVinculacion}><input type="hidden" name="request_id" value={request.id}/><input type="hidden" name="decision" value="rechazar"/><button className="btn-secondary" type="submit">Rechazar</button></form>
+            </div>
+          </div>)}
+        </div>
+      </section>:null}
       {params.nuevo && canManage ? <section className="surface" id="nuevo" style={{marginBottom:16}}>
         <div className="surface-header"><div><h2>Nuevo integrante</h2><p>El registro inicial no crea credenciales de acceso.</p></div></div>
         <form action={crearIntegrante} className="surface-body">
@@ -46,12 +66,14 @@ export default async function EquipoPage({ searchParams }: { searchParams:Promis
               const initials=`${person.first_name?.[0]??""}${person.last_name?.[0]??""}`.toUpperCase();
               const status=person.status??"activo";
               return <article className="profile-card" key={person.id}>
-                <div className="profile-initial">{initials||<UserRound size={17}/>}</div>
+                <div className="profile-initial">{person.avatar_url?<img src={person.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"50%"}}/>:initials||<UserRound size={17}/>}</div>
                 <div style={{flex:1,minWidth:0}}>
                   <strong style={{display:"block",fontSize:11,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis"}}>{person.first_name} {person.last_name}</strong>
                   <span className={`badge ${status==="activo"?"badge-success":status==="invitado"?"badge-info":"badge-warning"}`} style={{marginTop:5}}>{statusLabel[status]??status}</span>
                   {person.specialties?.length?<p className="muted" style={{fontSize:9,margin:"5px 0 0"}}>{person.specialties.join(" · ")}</p>:null}
+                  {person.email && canManage ? <PasswordResetButton email={person.email}/> : null}
                 </div>
+                {canManage?<Link href={"/equipo/"+person.id} className="btn-ghost" aria-label={"Editar perfil de "+person.first_name}><Pencil size={14}/></Link>:null}
                 {canManage?<form action={cambiarEstadoIntegrante} style={{marginLeft:"auto",alignSelf:"flex-start"}}>
                   <input type="hidden" name="id" value={person.id}/>
                   <input type="hidden" name="status" value={status==="activo"?"inactivo":"activo"}/>

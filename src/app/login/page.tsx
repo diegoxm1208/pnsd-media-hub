@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { iniciarSesion } from "@/app/actions";
 import { db } from "@/lib/supabase";
 
@@ -37,6 +38,8 @@ export default async function LoginPage({ searchParams }: {
             <div className="form-field" style={{marginTop:14}}><label htmlFor="password">Contraseña</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" required /></div>
             <button className="btn-primary" type="submit" style={{marginTop:22}}>Entrar al Media Hub <span aria-hidden>→</span></button>
           </form>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:13,fontSize:11}}><Link href="/recuperar-acceso">Olvidé mi contraseña</Link></div>
+          <Link href="/activar" className="btn-secondary" style={{width:"100%",justifyContent:"center",marginTop:12}}>Buscar mi perfil</Link>
           <div className="login-help">¿Necesitas acceso? Solicítalo al administrador del Equipo de Medios.<br/>Tu cuenta y permisos son gestionados de forma segura.</div>
         </div>
       </section>
