@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, CalendarCheck, Clock3, FileCheck2, Users, Send, ExternalLink, Image, Music2, Facebook, Youtube, Globe2, FileText, PencilLine } from "lucide-react";
+import { Activity, CalendarCheck, Clock3, FileCheck2, Users, Send, ExternalLink, Image, Music2, Globe2, Video, FileText, PencilLine } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 
@@ -27,11 +27,11 @@ function safeUrl(value?: string | null) {
 }
 const platformIcons: Record<string, typeof Image> = {
   Instagram: Image,
-  Facebook: Facebook,
+  Facebook: Users,
   TikTok: Music2,
   WhatsApp: Users,
   "Sitio web": Globe2,
-  YouTube: Youtube
+  YouTube: Video
 };
 
 export default async function InformesPage(){
