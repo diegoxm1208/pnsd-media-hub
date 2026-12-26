@@ -92,7 +92,8 @@ export async function archivarRegistro(formData: FormData) {
   const id = String(formData.get("_id") ?? "");
   const config = MODULES[moduleKey];
   if (!config || !id) redirect("/?error=modulo-invalido");
-  const supabase = await requirePermission(config.permission);
+  const archivePermission = config.table === "inbox_items" ? "inbox.administrar" : config.permission === "member" ? "operacion.administrar" : config.permission;
+  const supabase = await requirePermission(archivePermission);
   const { error } = await supabase.from(config.table)
     .update({ archived_at: new Date().toISOString() })
     .eq("id", id);
