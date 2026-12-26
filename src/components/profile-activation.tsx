@@ -99,7 +99,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   })}
   {!filtered.length?<div className="activation-empty">No encontramos coincidencias. Prueba con otro nombre.</div>:null}</div>
   {selected?<section className="surface activation-account">
-   <div className="surface-header"><div><h2>Este es mi perfil</h2><p>{selected.first_name} {selected.last_name}</p></div><span className="badge badge-info">Seleccionado</span></div>
+   <div className="surface-header"><div><h2>Este es mi perfil</h2><p>{selected.first_name} {selected.last_name}</p></div><button type="button" className="btn-secondary" onClick={()=>{setSelectedId("");setError("");setMessage("");}}><ArrowLeft size={13}/> Volver a buscar</button></div>
    {userId?<div className="surface-body"><p className="muted">Ya iniciaste sesión. Solicita la vinculación de este perfil para que administración la apruebe.</p><button type="button" className="btn-primary" disabled={busy} onClick={()=>requestLink(selected.id)}>{busy?"Enviando solicitud…":"Solicitar vinculación"}</button></div>:
    <div className="surface-body">
     <div style={{display:"flex",gap:7,marginBottom:16}}><button type="button" className={mode==="crear"?"btn-primary":"btn-secondary"} onClick={()=>setMode("crear")}>Crear mi usuario</button><button type="button" className={mode==="entrar"?"btn-primary":"btn-secondary"} onClick={()=>setMode("entrar")}>Ya tengo usuario</button></div>
