@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, UserRoundCheck, Users } from "lucide-react";
 import { guardarRegistro } from "@/app/actions";
 import type { Field, ModuleConfig } from "@/lib/modules";
+
+type TeamMember = { id: string; name: string; status: string };
 
 function displayValue(value: unknown, type?: string): string {
   if (value == null) return "";
@@ -33,8 +35,36 @@ function FormField({ field, value }: { field: Field; value?: unknown }) {
   );
 }
 
-export function RecordForm({ config, moduleKey, record, returnTo }: {
+function TaskAssignees({ members, selectedIds }: { members: TeamMember[]; selectedIds: string[] }) {
+  return (
+    <div className="form-field form-field-full task-assignment-picker">
+      <div className="task-assignment-title"><Users size={16}/><span>Responsables y colaboradores</span></div>
+      <p className="field-hint">Selecciona una o varias personas. La primera marcada será la responsable principal; las demás aparecerán como colaboradores.</p>
+      {members.length === 0 ? (
+        <div className="task-assignee-empty"><UserRoundCheck size={17}/><span>No hay integrantes activos disponibles para asignar esta tarea.</span></div>
+      ) : (
+        <div className="task-assignee-grid">
+          {members.map(member => {
+            const checked = selectedIds.includes(member.id);
+            const inactive = member.status !== "activo";
+            return (
+              <label className={`task-assignee-option ${checked ? "task-assignee-selected" : ""}`} key={member.id}>
+                <input type="checkbox" name="assignee_ids" value={member.id} defaultChecked={checked} />
+                <span className="task-assignee-avatar">{member.name.split(/\s+/).map(part => part[0]).slice(0,2).join("").toUpperCase()}</span>
+                <span className="task-assignee-copy"><strong>{member.name}</strong><small>{inactive ? "Asignación existente · integrante no activo" : "Integrante activo"}</small></span>
+                {checked ? <span className="task-assignee-check">✓</span> : null}
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function RecordForm({ config, moduleKey, record, returnTo, teamMembers = [], assignedMemberIds = [] }: {
   config: ModuleConfig; moduleKey: string; record?: Record<string, unknown>; returnTo?: string;
+  teamMembers?: TeamMember[]; assignedMemberIds?: string[];
 }) {
   const editing = !!record?.id;
   const returnHref = returnTo ?? `/m/${moduleKey}`;
@@ -50,6 +80,7 @@ export function RecordForm({ config, moduleKey, record, returnTo }: {
         <input type="hidden" name="_return_to" value={returnTo === "/calendario" ? "calendario" : ""} />
         <div className="form-grid">
           {config.fields.map(field => <FormField key={field.name} field={field} value={record?.[field.name]} />)}
+          {moduleKey === "tareas" ? <TaskAssignees members={teamMembers} selectedIds={assignedMemberIds}/> : null}
         </div>
         <div className="form-actions">
           <Link className="btn-secondary" href={returnHref}>Cancelar</Link>
