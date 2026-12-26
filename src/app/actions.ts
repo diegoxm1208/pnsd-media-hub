@@ -67,13 +67,15 @@ export async function guardarRegistro(formData: FormData) {
   const config = MODULES[moduleKey];
   if (!config) redirect("/?error=modulo-invalido");
 
-  const editPermission = id
-    ? config.table === "inbox_items"
-      ? "inbox.administrar"
-      : config.permission === "member"
-        ? "operacion.administrar"
-        : config.permission
-    : config.permission;
+  const editPermission = config.table === "events"
+    ? "member"
+    : id
+      ? config.table === "inbox_items"
+        ? "inbox.administrar"
+        : config.permission === "member"
+          ? "operacion.administrar"
+          : config.permission
+      : config.permission;
   const supabase = await requirePermission(editPermission);
   const row: Record<string, string | null> = {};
   for (const field of config.fields) {
@@ -144,7 +146,7 @@ export async function cambiarEstadoIntegrante(formData: FormData) {
 
 
 export async function crearSeccionLiturgica(formData: FormData) {
-  const supabase = await requirePermission("calendario.administrar");
+  const supabase = await requirePermission("member");
   const name = String(formData.get("section_name") ?? "").trim().slice(0, 90);
   const description = String(formData.get("section_description") ?? "").trim().slice(0, 300);
   const colorRaw = String(formData.get("color") ?? "#0b8a6a");
@@ -162,7 +164,7 @@ export async function crearSeccionLiturgica(formData: FormData) {
 }
 
 export async function crearCelebracionLiturgica(formData: FormData) {
-  const supabase = await requirePermission("calendario.administrar");
+  const supabase = await requirePermission("member");
   const title = String(formData.get("title") ?? "").trim().slice(0, 180);
   const date = String(formData.get("celebration_date") ?? "");
   const sectionId = String(formData.get("section_id") ?? "");
@@ -193,6 +195,51 @@ export async function crearCelebracionLiturgica(formData: FormData) {
   });
   if (error) redirect("/calendario?vista=liturgico&error=celebracion");
   redirect("/calendario?vista=liturgico&guardado=celebracion");
+}
+
+export async function actualizarCelebracionLiturgica(formData: FormData) {
+  const supabase = await requirePermission("member");
+  const id = String(formData.get("id") ?? "");
+  const title = String(formData.get("title") ?? "").trim().slice(0, 180);
+  const date = String(formData.get("celebration_date") ?? "");
+  const sectionId = String(formData.get("section_id") ?? "");
+  const seasonId = String(formData.get("season_id") ?? "") || null;
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 1000);
+  const colorRaw = String(formData.get("liturgical_color") ?? "");
+  const editUrl = id ? `/calendario/celebracion/${id}` : "/calendario?vista=liturgico";
+  const parsedDate = new Date(`${date}T12:00:00-05:00`);
+  if (!id || !title || !sectionId || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      Number.isNaN(parsedDate.getTime()) || date < "2026-11-29" || date > "2027-11-27") {
+    redirect(`${editUrl}?error=campos`);
+  }
+  const [{ data: current, error: currentError }, { data: section, error: sectionError }] = await Promise.all([
+    supabase.from("liturgical_celebrations").select("id,title,celebration_date,section_id").eq("id", id).maybeSingle(),
+    supabase.from("liturgical_sections").select("id,rank_key,color").eq("id", sectionId).maybeSingle()
+  ]);
+  if (currentError || !current || sectionError || !section) redirect(`${editUrl}?error=registro`);
+  const { data: season, error: seasonError } = seasonId
+    ? await supabase.from("liturgical_seasons").select("id").eq("id", seasonId).eq("liturgical_year", "2026-2027").maybeSingle()
+    : { data: null, error: null };
+  if (seasonError || (seasonId && !season)) redirect(`${editUrl}?error=tiempo`);
+  const rankLabel: Record<string,string> = {
+    solemnidad: "Solemnidad", fiesta: "Fiesta", memoria_obligatoria: "Memoria obligatoria",
+    memoria_libre: "Memoria libre", conmemoracion: "Conmemoración", triduo: "Triduo Pascual",
+    domingo: "Domingo", dia_especial: "Día especial", feria: "Feria", personalizada: "Celebración parroquial"
+  };
+  const criticalChange = current.title !== title || current.celebration_date !== date || current.section_id !== section.id;
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : section.color;
+  const { error } = await supabase.from("liturgical_celebrations").update({
+    title,
+    celebration_date: date,
+    section_id: section.id,
+    season_id: season?.id ?? null,
+    rank_label: rankLabel[section.rank_key] ?? "Celebración",
+    liturgical_color: color,
+    notes: notes || null,
+    ...(criticalChange ? { verification_status: "pendiente_revision", verified_by: null, verified_at: null } : {})
+  }).eq("id", id);
+  if (error) redirect(`${editUrl}?error=guardar`);
+  redirect(`/calendario?vista=liturgico&mes=${date.slice(0,7)}&guardado=actualizacion`);
 }
 
 export async function marcarNotificacionLeida(formData: FormData) {
