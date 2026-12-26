@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { iniciarSesion } from "@/app/actions";
 import { db } from "@/lib/supabase";
+import { ParishLogo } from "@/components/parish-logo";
 
 export default async function LoginPage({ searchParams }: {
   searchParams: Promise<{ error?: string; next?: string; setup?: string }>;
@@ -16,7 +17,7 @@ export default async function LoginPage({ searchParams }: {
   return (
     <main className="login-layout">
       <section className="login-brand-panel">
-        <div className="brand-lockup"><span className="brand-mark"><span>P</span></span><span className="brand-copy"><strong>PNSD</strong><small>MEDIA HUB</small></span></div>
+        <div className="brand-lockup"><ParishLogo size={46}/><span className="brand-copy"><strong>PNSD</strong><small>MEDIA HUB</small></span></div>
         <div className="login-brand-message">
           <div className="eyebrow">PARROQUIA NUESTRA SEÑORA DE LOS DOLORES</div>
           <h1>Comunicar.<br/>Conectar.<br/><span style={{color:"#64d9f5"}}>Servir.</span></h1>
