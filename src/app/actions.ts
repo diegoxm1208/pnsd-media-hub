@@ -63,7 +63,12 @@ export async function guardarRegistro(formData: FormData) {
   const config = MODULES[moduleKey];
   if (!config) redirect("/?error=modulo-invalido");
 
-  const supabase = await requirePermission(config.permission);
+  const editPermission = config.table === "inbox_items"
+    ? "inbox.administrar"
+    : config.permission === "member" && id
+      ? "operacion.administrar"
+      : config.permission;
+  const supabase = await requirePermission(editPermission);
   const row: Record<string, string | null> = {};
   for (const field of config.fields) {
     const value = normalizeValue(formData.get(field.name), field.type);
