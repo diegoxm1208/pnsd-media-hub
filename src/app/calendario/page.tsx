@@ -116,7 +116,8 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
       const cursor=new Date(s.starts_on+"T12:00:00-05:00"),end=new Date(s.ends_on+"T12:00:00-05:00");
       while(cursor<=end){
         const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Panama",year:"numeric",month:"2-digit",day:"2-digit"}).format(cursor);
-        if(!special.has(date)) ferialItems.push({date,weekday:new Intl.DateTimeFormat("es-PA",{weekday:"long",timeZone:"America/Panama"}).format(cursor),season:s.name});
+        const weekday=new Intl.DateTimeFormat("es-PA",{weekday:"long",timeZone:"America/Panama"}).format(cursor);
+        if(!special.has(date)) ferialItems.push({date,weekday,season:s.name,isSunday:weekday==="domingo"});
         cursor.setDate(cursor.getDate()+1);
       }
     }
@@ -147,7 +148,7 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
         <button className="btn-secondary" type="submit">Aplicar filtros</button>
         <Link href="/calendario?vista=liturgico" className="btn-ghost">Limpiar</Link>
       </form>
-      {groups.length===0?<div className="empty-state"><strong>No hay celebraciones para este filtro</strong><p>Prueba otra categoría o tiempo litúrgico.</p></div>:
+      {groups.length===0 && !(category==="ferias-del-tiempo" && showFerial)?<div className="empty-state"><strong>No hay celebraciones para este filtro</strong><p>Prueba otra categoría o tiempo litúrgico.</p></div>:
         <div className="liturgical-groups">
           {groups.map(s=><details className="liturgical-section" key={s.id} open>
             <summary><span className="liturgical-section-marker" style={{background:s.color}}/><span className="liturgical-section-title">{s.name}</span><span className="badge">{s.items.length}</span><span className="muted liturgical-section-hint">{s.description}</span></summary>
@@ -167,7 +168,7 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
         <Link href={`/calendario?vista=liturgico&ferias=${showFerial?"0":"1"}&categoria=ferias-del-tiempo`} className="btn-secondary">{showFerial?"Ocultar días":"Ver días feriales"}</Link>
       </div>
       <div className="surface-body"><div className="ordinary-time-note"><span className="season-card-dot" style={{background:"#268A70"}}/><div><strong>{ordinary.map(s=>s.name).join(" y ")}</strong><p>Las ferias son los días del tiempo litúrgico que no tienen una celebración de rango superior registrada. La vista identifica esos días en Tiempo Ordinario sin sustituir el Ordo ni las memorias opcionales.</p></div></div>
-        {showFerial?<div className="ferial-list">{ferialItems.map(d=><div className="ferial-day" key={d.date}><strong>{dateLabel(d.date,{day:"numeric",month:"short"})}</strong><span>{d.weekday} · {d.season}</span><span className="badge">Feria del Tiempo Ordinario</span></div>)}</div>:null}
+        {showFerial?<div className="ferial-list">{ferialItems.map(d=><div className="ferial-day" key={d.date}><strong>{dateLabel(d.date,{day:"numeric",month:"short"})}</strong><span>{d.weekday} · {d.season}</span><span className="badge">{d.isSunday?"Domingo del Tiempo Ordinario":"Feria del Tiempo Ordinario"}</span></div>)}</div>:null}
       </div>
     </section>
     {canManage?<section className="surface" style={{marginTop:16}}>
