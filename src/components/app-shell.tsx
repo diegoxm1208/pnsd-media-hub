@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ComponentType } from "react";
 import {
   Activity, Archive, Bell, CalendarDays, CheckSquare, ChevronDown, Clapperboard,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/modules";
 import { ParishLogo } from "@/components/parish-logo";
+import { browserDb } from "@/lib/supabase-browser";
 
 const icons: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   home: Home, calendar: CalendarDays, check: CheckSquare, clapperboard: Clapperboard,
@@ -21,6 +22,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
   children: React.ReactNode; userName: string; roleName: string; pendingRequests?: number;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(true);
 
@@ -48,6 +50,25 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
     document.documentElement.dataset.theme = enabled ? "dark" : "light";
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
+
+  useEffect(() => {
+    const supabase = browserDb();
+    const tables = ["profiles","profile_private_details","user_communities","user_role_assignments","pastorals","chapels","tasks","task_assignments","events","requests","productions","publications","campaigns","notifications"];
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => router.refresh(), 180);
+    };
+    let channel = supabase.channel("pnsd-live-updates");
+    for (const table of tables) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+    }
+    channel.subscribe();
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [router]);
 
   function toggleTheme() {
     const next = !dark;
