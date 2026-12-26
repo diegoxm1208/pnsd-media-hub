@@ -20,9 +20,14 @@ export default async function SearchPage({searchParams}:{searchParams:Promise<{q
     ];
     const lookups=await Promise.all(specs.map(s=>supabase.from(s.table).select(`id,${s.field},${s.detail}`).ilike(s.field,`%${term}%`).limit(8)));
     lookups.forEach((lookup,i)=>{
-      if(lookup.error){errors++;return;}
+      const result = lookup as unknown as { data: Array<Record<string, unknown>> | null; error: unknown };
+      if(result.error){errors++;return;}
       const spec=specs[i];
-      for(const row of lookup.data??[]) results.push({id:row.id,title:String(row[spec.field]??""),detail:String(row[spec.detail]??"Sin detalles"),href:`${spec.href}/${row.id}`,kind:spec.label});
+      for(const row of result.data??[]) {
+        const id=String(row.id??"");
+        if(!id) continue;
+        results.push({id,title:String(row[spec.field]??""),detail:String(row[spec.detail]??"Sin detalles"),href:`${spec.href}/${id}`,kind:spec.label});
+      }
     });
   }
   return <>
