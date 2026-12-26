@@ -112,7 +112,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
             <Link href="/buscar" className="search-trigger" aria-label="Buscar en todo"><Search size={15} /><span>Buscar en todo</span><kbd>Ctrl / ⌘ K · /</kbd></Link>
             <span className="topbar-divider" />
             <button className="icon-button" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} onClick={toggleTheme}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
-            <Link href="/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /><i /></Link>
+            <Link href="/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /></Link>
             <span className="topbar-avatar">{userName.trim().split(/\s+/).map(p => p[0]).slice(0,2).join("").toUpperCase()}</span>
           </div>
         </header>
