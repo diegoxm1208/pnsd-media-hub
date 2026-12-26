@@ -39,7 +39,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeading eyebrow="PLANIFICACIÓN" title="Calendario" description="Celebra, coordina y anticipa el trabajo de medios con una agenda compartida."
-        action={<Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Nuevo evento</Link>} />
+        action={<><a href="/calendario.ics" className="btn-secondary">Exportar iCalendar</a><Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Nuevo evento</Link></>} />
       <section className="surface">
         <div className="surface-header">
           <div><div className="section-title" style={{textTransform:"capitalize",fontSize:15}}>{monthTitle(year,month)}</div><p>{events.length} actividades registradas este mes</p></div>
