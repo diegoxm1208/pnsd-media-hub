@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, CalendarDays, CheckCircle2, CircleDot, Clock3, Plus, Search } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
+import { archivarRegistro } from "@/app/actions";
 import { MODULES } from "@/lib/modules";
 
 type Props = { params: Promise<{ mod: string }>; searchParams: Promise<{ q?: string; archivado?: string; guardado?: string; error?: string }> };
@@ -25,7 +26,14 @@ export default async function ModulePage({ params, searchParams }: Props) {
   const config = MODULES[mod];
   if (!config) notFound();
   const supabase = await db();
+  const archiveTables = ["events","tasks","productions","deliverables","campaigns","requests","assets","inbox_items","publications"];
+  if (!archiveTables.includes(config.table)) notFound();
   let query = supabase.from(config.table).select("*").is("archived_at", null).order("created_at", { ascending: false }).limit(100);
+  const { data: canCreate } = config.permission === "member"
+    ? await supabase.rpc("is_member")
+    : await supabase.rpc("has_perm", { p: config.permission });
+  const archivePermission = config.table === "inbox_items" ? "inbox.administrar" : config.permission === "member" ? "operacion.administrar" : config.permission;
+  const { data: canArchive } = await supabase.rpc("has_perm", { p: archivePermission });
   if (filters.q?.trim()) {
     const field = config.fields.some(f => f.name === "name") ? "name" : config.fields.some(f => f.name === "title") ? "title" : "name";
     query = query.ilike(field, `%${filters.q.trim().replace(/[%_,]/g, "")}%`);
@@ -39,7 +47,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
   return (
     <>
       <PageHeading eyebrow="ESPACIO DE TRABAJO" title={config.title} description={config.description}
-        action={<Link href={`/m/${mod}/nuevo`} className="btn-primary"><Plus size={15} /> Crear {config.singular}</Link>} />
+        action={canCreate ? <Link href={`/m/${mod}/nuevo`} className="btn-primary"><Plus size={15} /> Crear {config.singular}</Link> : undefined} />
       {filters.error ? <div className="toast-error">No se pudo guardar el registro. Revisa los campos y tus permisos.</div> : null}
       {filters.guardado ? <div className="toast-success">Los cambios se guardaron correctamente.</div> : null}
       {filters.archivado ? <div className="toast-success">El registro fue archivado.</div> : null}
@@ -71,7 +79,10 @@ export default async function ModulePage({ params, searchParams }: Props) {
                       {dateField ? <td><span style={{display:"inline-flex",alignItems:"center",gap:5}}><CalendarDays size={12} />{dateLabel(date)}</span></td> : null}
                       <td><span className={`badge ${statusTone(status)}`}>{status}</span></td>
                       <td>{dateLabel(String(row.created_at ?? "").slice(0,10))}</td>
-                      <td><Link href={`/m/${mod}/${row.id}`} className="btn-ghost" aria-label={`Abrir ${title}`}><ArrowUpRight size={14} /></Link></td>
+                      <td style={{display:"flex",alignItems:"center",gap:4}}>
+                        <Link href={`/m/${mod}/${row.id}`} className="btn-ghost" aria-label={`Abrir ${title}`}><ArrowUpRight size={14} /></Link>
+                        {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={`Archivar ${title}`} title="Archivar"><Archive size={13}/></button></form> : null}
+                      </td>
                     </tr>
                   );
                 })}
