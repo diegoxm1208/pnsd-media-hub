@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   Activity, Archive, Bell, CalendarDays, CheckSquare, ChevronDown, Clapperboard,
   Command, FolderKanban, Home, Inbox, Library, LogOut, Menu, Moon, Package,
@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/modules";
 
-const icons: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
+const icons: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   home: Home, calendar: CalendarDays, check: CheckSquare, clapperboard: Clapperboard,
   package: Package, megaphone: FolderKanban, send: Send, inbox: Inbox,
   sparkles: Sparkles, library: Library, users: Users, settings: Settings2
@@ -95,7 +95,7 @@ export function AppShell({ children, userName, roleName }: {
             <Link href="/buscar" className="search-trigger"><Search size={15} /><span>Buscar en todo</span><kbd>⌘ K</kbd></Link>
             <span className="topbar-divider" />
             <button className="icon-button" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} onClick={toggleTheme}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
-            <Link href="/m/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /><i /></Link>
+            <Link href="/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /><i /></Link>
             <span className="topbar-avatar">{userName.trim().split(/\s+/).map(p => p[0]).slice(0,2).join("").toUpperCase()}</span>
           </div>
         </header>
