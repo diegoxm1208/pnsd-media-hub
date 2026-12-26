@@ -38,6 +38,28 @@ export default async function EditRecordPage({ params, searchParams }: {
     ? await supabase.rpc("is_member")
     : await supabase.rpc("has_perm", { p: editPermission });
 
+  let teamMembers: {id:string;name:string;status:string}[] = [];
+  let assignedMemberIds: string[] = [];
+  if (mod === "tareas") {
+    const { data: assignments } = await supabase.from("task_assignments")
+      .select("profile_id").eq("task_id", id);
+    assignedMemberIds = Array.from(new Set([
+      ...(record.owner_id ? [String(record.owner_id)] : []),
+      ...(assignments ?? []).map(item => String(item.profile_id))
+    ]));
+    const { data: profiles } = await supabase.from("profiles")
+      .select("id,first_name,last_name,status")
+      .order("last_name")
+      .limit(250);
+    teamMembers = (profiles ?? [])
+      .filter(person => person.status === "activo" || assignedMemberIds.includes(person.id))
+      .map(person => ({
+        id: person.id,
+        name: [person.first_name,person.last_name].filter(Boolean).join(" ") || "Integrante sin nombre",
+        status: person.status ?? "inactivo"
+      }));
+  }
+
   const title = String(record.name ?? record.title ?? "Registro");
   const returnToCalendar = config.table === "events" && query.returnTo === "calendario";
   const returnHref = returnToCalendar ? "/calendario" : `/m/${mod}`;
@@ -46,8 +68,8 @@ export default async function EditRecordPage({ params, searchParams }: {
       <PageHeading eyebrow={config.title.toUpperCase()} title={title}
         description={canEdit ? "Consulta o actualiza la información de este registro." : "Vista de consulta. Tu rol no permite modificar este registro."}
         action={<Link href={returnHref} className="btn-secondary"><ArrowLeft size={14}/> Volver</Link>} />
-      {query.error ? <div className="toast-error">No se pudo guardar. Revisa tus permisos y los datos introducidos.</div> : null}
-      {canEdit ? <RecordForm config={config} moduleKey={mod} record={record as Record<string, unknown>} returnTo={returnToCalendar ? "/calendario" : undefined} /> :
+      {query.error ? <div className="toast-error">{query.error === "asignacion" ? "La tarea se guardó, pero no se pudieron actualizar todos los responsables. Revisa la selección y vuelve a guardar." : "No se pudo guardar. Revisa tus permisos y los datos introducidos."}</div> : null}
+      {canEdit ? <RecordForm config={config} moduleKey={mod} record={record as Record<string, unknown>} teamMembers={teamMembers} assignedMemberIds={assignedMemberIds} returnTo={returnToCalendar ? "/calendario" : undefined} /> :
         <section className="surface">
           <div className="surface-header"><div><h2>Información del registro</h2><p>Los datos se muestran según los permisos de tu cuenta.</p></div><span className="badge"><LockKeyhole size={11}/> Solo lectura</span></div>
           <div className="surface-body">
