@@ -82,7 +82,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   const result=await solicitarVinculacion(selected.id,activationCode);
   setBusy(false);
   if(!result.ok){setError(result.message);return;}
-  setMessage(result.message);router.refresh();
+  setMessage(result.message);router.replace("/");router.refresh();
  }
 
  return <div className="activation-content">
