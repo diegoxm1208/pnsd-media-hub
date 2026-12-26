@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Image, Users, Music2, MessageCircle, Globe2, Video, FileText, Clock3, ExternalLink, PencilLine } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Image, Users, Music2, MessageCircle, Globe2, Video, FileText, ExternalLink, PencilLine, LayoutList, PanelsTopLeft } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { archivarRegistro } from "@/app/actions";
 import { MODULES } from "@/lib/modules";
 
-type Props = { params: Promise<{ mod: string }>; searchParams: Promise<{ q?: string; archivado?: string; guardado?: string; error?: string }> };
+type Props = { params: Promise<{ mod: string }>; searchParams: Promise<{ q?: string; archivado?: string; guardado?: string; error?: string; vista?: string }> };
 
 function dateLabel(value?: string | null) {
   if (!value) return "Sin fecha";
@@ -18,6 +18,21 @@ function statusTone(value?: string | null) {
   if (["urgente","bloqueada","cancelada","rechazado"].includes(status)) return "badge-danger";
   if (["en revisión","pendiente","por confirmar","recibida","recibido"].includes(status)) return "badge-warning";
   return "badge-info";
+}
+function scheduledLabel(value?: string | null) {
+  if (!value) return "Sin fecha programada";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Fecha no válida";
+  return new Intl.DateTimeFormat("es-PA", { dateStyle: "full", timeStyle: "short", timeZone: "America/Panama" }).format(date);
+}
+function safeUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export default async function ModulePage({ params, searchParams }: Props) {
@@ -36,81 +51,108 @@ export default async function ModulePage({ params, searchParams }: Props) {
   const { data: canArchive } = await supabase.rpc("has_perm", { p: archivePermission });
   if (filters.q?.trim()) {
     const field = config.fields.some(f => f.name === "name") ? "name" : config.fields.some(f => f.name === "title") ? "title" : "name";
-    query = query.ilike(field, `%${filters.q.trim().replace(/[%_,]/g, "")}%`);
+    query = query.ilike(field, "%" + filters.q.trim().replace(/[%_,]/g, "") + "%");
   }
   const { data: rows, error } = await query;
   const items = rows ?? [];
   const titleField = config.fields.some(f => f.name === "name") ? "name" : "title";
   const dateField = config.fields.find(f => ["start_date","due_date","needed_date","scheduled_at"].includes(f.name))?.name;
   const statusField = config.fields.find(f => f.name === "status" || f.name === "publication_status")?.name ?? "status";
+  const publicationView = filters.vista === "detallada" ? "detallada" : "resumida";
+  const viewHref = (vista: string) => {
+    const params = new URLSearchParams();
+    if (filters.q?.trim()) params.set("q", filters.q.trim());
+    params.set("vista", vista);
+    return "/m/" + mod + "?" + params.toString();
+  };
 
   return (
     <>
       <PageHeading eyebrow="ESPACIO DE TRABAJO" title={config.title} description={config.description}
-        action={canCreate ? <Link href={`/m/${mod}/nuevo`} className="btn-primary"><Plus size={15} /> Crear {config.singular}</Link> : undefined} />
+        action={canCreate ? <Link href={"/m/" + mod + "/nuevo"} className="btn-primary"><Plus size={15} /> Crear {config.singular}</Link> : undefined} />
       {filters.error ? <div className="toast-error">No se pudo guardar el registro. Revisa los campos y tus permisos.</div> : null}
       {filters.guardado ? <div className="toast-success">Los cambios se guardaron correctamente.</div> : null}
       {filters.archivado ? <div className="toast-success">El registro fue archivado.</div> : null}
       {error ? <div className="toast-error">No se pudieron consultar los datos. Verifica tu sesión y permisos de acceso.</div> : null}
       <section className="surface">
-        <form className="filter-bar" action={`/m/${mod}`} method="get">
-          <div className="filter-search"><Search size={14} /><input className="input" name="q" defaultValue={filters.q ?? ""} placeholder={`Buscar en ${config.title.toLowerCase()}…`} /></div>
+        <form className="filter-bar" action={"/m/" + mod} method="get">
+          <div className="filter-search"><Search size={14} /><input className="input" name="q" defaultValue={filters.q ?? ""} placeholder={"Buscar en " + config.title.toLowerCase() + "…"} /></div>
+          {mod === "publicaciones" ? <input type="hidden" name="vista" value={publicationView}/> : null}
           <span className="muted" style={{fontSize:10}}>{items.length} {items.length === 1 ? "registro" : "registros"}</span>
         </form>
+        {mod === "publicaciones" ? (
+          <div className="editorial-view-switch" aria-label="Tipo de vista">
+            <Link href={viewHref("resumida")} className={publicationView === "resumida" ? "editorial-view-active" : ""}><PanelsTopLeft size={14}/> Vista resumida</Link>
+            <Link href={viewHref("detallada")} className={publicationView === "detallada" ? "editorial-view-active" : ""}><LayoutList size={14}/> Vista detallada</Link>
+          </div>
+        ) : null}
         {items.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon"><CircleDot size={21} /></div>
-            <strong>{filters.q ? "No encontramos coincidencias" : `Todavía no hay ${config.title.toLowerCase()}`}</strong>
+            <strong>{filters.q ? "No encontramos coincidencias" : "Todavía no hay " + config.title.toLowerCase()}</strong>
             <p>{filters.q ? "Prueba con otro término de búsqueda." : "Crea el primer registro para empezar a organizar este espacio de trabajo."}</p>
-            {!filters.q ? <Link href={`/m/${mod}/nuevo`} className="btn-primary"><Plus size={14} /> Crear {config.singular}</Link> : null}
+            {!filters.q ? <Link href={"/m/" + mod + "/nuevo"} className="btn-primary"><Plus size={14} /> Crear {config.singular}</Link> : null}
           </div>
         ) : mod === "publicaciones" ? (
-          <div className="editorial-preview-grid">
+          <div className={publicationView === "detallada" ? "editorial-preview-grid editorial-preview-grid-detailed" : "editorial-preview-grid"}>
             {items.map(row => {
               const title = String(row.title ?? "Publicación sin título");
               const platform = String(row.platform ?? "");
               const format = String(row.format ?? "");
               const status = String(row.publication_status ?? "Sin estado");
-              const scheduled = row.scheduled_at ? new Intl.DateTimeFormat("es-PA", {
-                dateStyle: "full", timeStyle: "short", timeZone: "America/Panama"
-              }).format(new Date(String(row.scheduled_at))) : "Sin fecha programada";
-              const publishedUrl = String(row.published_url ?? "");
-              const notes = String(row.notes ?? "");
+              const scheduled = scheduledLabel(row.scheduled_at ? String(row.scheduled_at) : null);
+              const publishedUrl = safeUrl(row.published_url ? String(row.published_url) : null);
+              const notes = String(row.notes ?? "").trim();
               const platformIcons: Record<string, typeof Image> = {
                 Instagram: Image, Facebook: Users, TikTok: Music2, WhatsApp: MessageCircle,
                 "Sitio web": Globe2, YouTube: Video
               };
               const PlatformIcon = platformIcons[platform] ?? FileText;
               return (
-                <article className="editorial-preview-card" key={String(row.id)}>
+                <article className={publicationView === "detallada" ? "editorial-preview-card editorial-preview-card-detailed" : "editorial-preview-card"} key={String(row.id)}>
                   <div className="editorial-preview-top">
-                    <span className={`editorial-platform editorial-platform-${platform.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>
+                    <span className={"editorial-platform editorial-platform-" + platform.toLowerCase().replace(/[^a-z0-9]+/g,"-")}>
                       <PlatformIcon size={15}/>{platform || "Plataforma sin seleccionar"}
                     </span>
-                    <span className={`badge ${statusTone(status)}`}>{status}</span>
+                    <span className={"badge " + statusTone(status)}>{status}</span>
                   </div>
                   <h3>{title}</h3>
-                  <div className="editorial-preview-details">
-                    <div className="editorial-preview-detail">
-                      <span><CalendarDays size={13}/> Fecha y hora</span>
-                      <strong>{scheduled}</strong>
+                  {publicationView === "resumida" ? (
+                    <div className="editorial-summary-meta">
+                      <span><CalendarDays size={13}/>{scheduled}</span>
+                      <span><FileText size={13}/>{format || "Formato pendiente"}</span>
                     </div>
-                    <div className="editorial-preview-detail">
-                      <span><FileText size={13}/> Formato</span>
-                      <strong>{format || "Sin formato"}</strong>
+                  ) : (
+                    <div className="editorial-detail-fields">
+                      <div className="editorial-detail-field">
+                        <span>1. Título</span><strong>{title || "Sin título"}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>2. Plataforma</span><strong>{platform || "Sin plataforma seleccionada"}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>3. Formato</span><strong>{format || "Sin formato seleccionado"}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>4. Fecha y hora de publicación</span><strong>{scheduled}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>5. Estado</span><strong><span className={"badge " + statusTone(status)}>{status}</span></strong>
+                      </div>
+                      <div className="editorial-detail-field editorial-detail-field-wide">
+                        <span>6. Enlace publicado</span>
+                        {publishedUrl ? <a href={publishedUrl} target="_blank" rel="noopener noreferrer">{publishedUrl}<ExternalLink size={12}/></a> : <strong>Sin enlace registrado</strong>}
+                      </div>
+                      <div className="editorial-detail-field editorial-detail-field-wide editorial-detail-notes">
+                        <span>7. Notas</span><p>{notes || "No se añadieron notas para esta publicación."}</p>
+                      </div>
                     </div>
-                    <div className="editorial-preview-detail editorial-preview-link">
-                      <span><ExternalLink size={13}/> Enlace publicado</span>
-                      {publishedUrl ? <a href={publishedUrl} target="_blank" rel="noopener noreferrer">{publishedUrl}<ExternalLink size={12}/></a> : <strong>Sin enlace registrado</strong>}
-                    </div>
-                  </div>
-                  <div className="editorial-preview-notes">
-                    <span>Notas y detalles</span>
-                    <p>{notes.trim() || "No se añadieron notas para esta publicación."}</p>
-                  </div>
+                  )}
+                  {publicationView === "resumida" && notes ? <p className="editorial-summary-note">{notes}</p> : null}
+                  {publicationView === "resumida" && publishedUrl ? <a className="editorial-summary-link" href={publishedUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/> Abrir publicación</a> : null}
                   <div className="editorial-preview-footer">
-                    <Link href={`/m/${mod}/${row.id}`} className="btn-secondary"><PencilLine size={13}/> Ver / editar detalles</Link>
-                    {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={`Archivar ${title}`} title="Archivar"><Archive size={14}/> Archivar</button></form> : null}
+                    <Link href={"/m/" + mod + "/" + row.id} className="btn-secondary"><PencilLine size={13}/> Ver / editar detalles</Link>
+                    {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={"Archivar " + title} title="Archivar"><Archive size={14}/> Archivar</button></form> : null}
                   </div>
                 </article>
               );
@@ -127,13 +169,13 @@ export default async function ModulePage({ params, searchParams }: Props) {
                   const date = dateField ? String(row[dateField] ?? "") : "";
                   return (
                     <tr key={String(row.id)}>
-                      <td><Link href={`/m/${mod}/${row.id}`} style={{display:"flex",alignItems:"center",gap:9}}><span className="stat-icon" style={{width:27,height:27}}><CircleDot size={13} /></span><span>{title}</span></Link></td>
+                      <td><Link href={"/m/" + mod + "/" + row.id} style={{display:"flex",alignItems:"center",gap:9}}><span className="stat-icon" style={{width:27,height:27}}><CircleDot size={13} /></span><span>{title}</span></Link></td>
                       {dateField ? <td><span style={{display:"inline-flex",alignItems:"center",gap:5}}><CalendarDays size={12} />{dateLabel(date)}</span></td> : null}
-                      <td><span className={`badge ${statusTone(status)}`}>{status}</span></td>
+                      <td><span className={"badge " + statusTone(status)}>{status}</span></td>
                       <td>{dateLabel(String(row.created_at ?? "").slice(0,10))}</td>
                       <td style={{display:"flex",alignItems:"center",gap:4}}>
-                        <Link href={`/m/${mod}/${row.id}`} className="btn-ghost" aria-label={`Abrir ${title}`}><ArrowUpRight size={14} /></Link>
-                        {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={`Archivar ${title}`} title="Archivar"><Archive size={13}/></button></form> : null}
+                        <Link href={"/m/" + mod + "/" + row.id} className="btn-ghost" aria-label={"Abrir " + title}><ArrowUpRight size={14} /></Link>
+                        {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={"Archivar " + title} title="Archivar"><Archive size={13}/></button></form> : null}
                       </td>
                     </tr>
                   );
