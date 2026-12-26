@@ -55,6 +55,31 @@ export default async function ModulePage({ params, searchParams }: Props) {
   }
   const { data: rows, error } = await query;
   const items = rows ?? [];
+  const assigneeNamesByTask = new Map<string, string[]>();
+  if (config.table === "tasks" && items.length) {
+    const taskIds = items.map(row => String(row.id));
+    const [{ data: profiles }, { data: assignments }] = await Promise.all([
+      supabase.from("profiles").select("id,first_name,last_name"),
+      supabase.from("task_assignments").select("task_id,profile_id").in("task_id", taskIds)
+    ]);
+    const names = new Map((profiles ?? []).map(person => [
+      String(person.id),
+      [person.first_name, person.last_name].filter(Boolean).join(" ") || "Integrante"
+    ]));
+    for (const assignment of assignments ?? []) {
+      const taskId = String(assignment.task_id);
+      const personName = names.get(String(assignment.profile_id));
+      if (!personName) continue;
+      assigneeNamesByTask.set(taskId, [...(assigneeNamesByTask.get(taskId) ?? []), personName]);
+    }
+    for (const row of items) {
+      const taskId = String(row.id);
+      if (!assigneeNamesByTask.has(taskId) && row.owner_id) {
+        const personName = names.get(String(row.owner_id));
+        if (personName) assigneeNamesByTask.set(taskId, [personName]);
+      }
+    }
+  }
   const titleField = config.fields.some(f => f.name === "name") ? "name" : "title";
   const dateField = config.fields.find(f => ["start_date","due_date","needed_date","scheduled_at"].includes(f.name))?.name;
   const statusField = config.fields.find(f => f.name === "status" || f.name === "publication_status")?.name ?? "status";
@@ -161,7 +186,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
         ) : (
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>Nombre</th>{dateField ? <th>Fecha</th> : null}<th>Estado</th><th>Creado</th><th /></tr></thead>
+              <thead><tr><th>Nombre</th>{dateField ? <th>Fecha</th> : null}{config.table === "tasks" ? <th>Responsables</th> : null}<th>Estado</th><th>Creado</th><th /></tr></thead>
               <tbody>
                 {items.map(row => {
                   const title = String(row[titleField] ?? "Sin título");
@@ -171,6 +196,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
                     <tr key={String(row.id)}>
                       <td><Link href={"/m/" + mod + "/" + row.id} style={{display:"flex",alignItems:"center",gap:9}}><span className="stat-icon" style={{width:27,height:27}}><CircleDot size={13} /></span><span>{title}</span></Link></td>
                       {dateField ? <td><span style={{display:"inline-flex",alignItems:"center",gap:5}}><CalendarDays size={12} />{dateLabel(date)}</span></td> : null}
+                      {config.table === "tasks" ? <td><span className="task-assignee-table">{assigneeNamesByTask.get(String(row.id))?.join(" · ") ?? "Sin asignar"}</span></td> : null}
                       <td><span className={"badge " + statusTone(status)}>{status}</span></td>
                       <td>{dateLabel(String(row.created_at ?? "").slice(0,10))}</td>
                       <td style={{display:"flex",alignItems:"center",gap:4}}>
