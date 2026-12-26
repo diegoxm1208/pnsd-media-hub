@@ -281,3 +281,91 @@ kbd { font-family: inherit; font-size: 9px; font-weight: 600; padding: 2px 5px; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Calendar: cross-platform tabs, liturgical seasons and parish-custom sections */
+.calendar-view-tabs { display:flex; gap:7px; margin:-7px 0 18px; padding:4px; width:max-content; max-width:100%; border:1px solid var(--line); border-radius:10px; background:var(--panel-2); }
+.calendar-view-tab { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; padding:0 13px; border-radius:7px; color:var(--muted); font-size:10px; font-weight:700; white-space:nowrap; }
+.calendar-view-tab:hover { color:var(--text); background:var(--panel-3); }
+.calendar-view-tab.active { color:var(--text); background:var(--panel); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+.calendar-event-liturgical { color:#e4c47e; background:rgba(193,155,77,.13); border-left-color:#c19b4d; white-space:normal; }
+.calendar-legend { display:flex; align-items:center; flex-wrap:wrap; gap:17px; padding:10px 15px 13px; border-top:1px solid var(--line); color:var(--muted); font-size:9px; }
+.calendar-legend span { display:inline-flex; align-items:center; gap:7px; }
+.legend-dot { display:inline-block; width:7px; height:7px; border-radius:50%; }
+.nav-pending-count { margin-left:auto; display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:rgba(0,185,232,.15); color:#66d8f5; font-size:9px; font-weight:800; font-variant-numeric:tabular-nums; }
+.mobile-nav-pending { position:absolute; width:6px; height:6px; margin-left:19px; margin-top:-22px; background:#00b9e8; border-radius:50%; box-shadow:0 0 0 3px rgba(0,185,232,.14); }
+.mobile-bottom-nav a { position:relative; }
+.liturgical-hero { padding:23px 25px; border-radius:14px; color:#edf7ff; background:radial-gradient(circle at 85% 12%,rgba(0,185,232,.19),transparent 29%),linear-gradient(118deg,#071c35,#0d4167 70%,#0a617d); border:1px solid rgba(100,190,220,.18); box-shadow:0 14px 36px rgba(0,28,53,.17); }
+.liturgical-hero-top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.liturgical-hero .eyebrow { color:#8ce5f8; }
+.liturgical-hero h2 { margin:15px 0 7px; font:800 clamp(23px,3vw,31px)/1.12 Manrope; letter-spacing:-.045em; }
+.liturgical-hero p { max-width:720px; margin:0; color:#c3dced; font-size:11px; line-height:1.7; }
+.liturgical-stats { display:flex; flex-wrap:wrap; gap:22px; margin-top:20px; padding-top:14px; border-top:1px solid rgba(255,255,255,.13); color:#b9d7e8; font-size:9px; }
+.liturgical-stats strong { color:white; font:800 17px Manrope; margin-right:4px; }
+.liturgical-seasons { margin-top:17px; }
+.season-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.season-card { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:13px 14px; text-align:left; border:1px solid var(--line); border-top:3px solid var(--cyan); border-radius:10px; background:var(--panel); transition:border-color .15s,transform .15s,box-shadow .15s; }
+.season-card:hover { border-color:var(--line-strong); transform:translateY(-1px); box-shadow:0 7px 18px rgba(0,0,0,.07); }
+.season-card-active { box-shadow:inset 0 0 0 1px var(--cyan); background:var(--panel-2); }
+.season-card-dot { display:inline-block; width:8px; height:8px; flex:0 0 auto; border-radius:50%; }
+.season-card strong { color:var(--text); font:700 11px Manrope; }
+.season-card small { color:var(--muted); font-size:9px; }
+.season-card > span:not(.season-card-dot) { color:var(--subtle); font-size:8px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+.season-card i { color:var(--muted); font-size:9px; font-style:normal; line-height:1.5; }
+.liturgical-filterbar { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; padding:13px 16px; border-bottom:1px solid var(--line); }
+.liturgical-filterbar label,.calendar-custom-form label { display:flex; flex:1; min-width:170px; flex-direction:column; gap:6px; color:var(--muted); font-size:9px; font-weight:700; }
+.liturgical-filterbar .select { min-height:36px; }
+.liturgical-groups { display:grid; }
+.liturgical-section { border-bottom:1px solid var(--line); }
+.liturgical-section:last-child { border-bottom:0; }
+.liturgical-section summary { display:flex; align-items:center; flex-wrap:wrap; gap:9px; padding:14px 16px; cursor:pointer; list-style:none; }
+.liturgical-section summary::-webkit-details-marker { display:none; }
+.liturgical-section summary:after { content:"⌄"; margin-left:auto; color:var(--subtle); }
+.liturgical-section[open] summary:after { content:"⌃"; }
+.liturgical-section-marker { width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
+.liturgical-section-title { color:var(--text); font:700 11px Manrope; }
+.liturgical-section-hint { flex:1; min-width:150px; font-size:9px; }
+.liturgical-items { padding:0 16px 10px; }
+.liturgical-item { display:grid; grid-template-columns:43px minmax(0,1fr) auto; align-items:start; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+.liturgical-date { width:40px; height:43px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px; background:var(--panel-3); color:var(--text); }
+.liturgical-date strong { font:800 16px Manrope; line-height:1; }
+.liturgical-date small { margin-top:4px; color:var(--muted); font-size:8px; text-transform:uppercase; }
+.liturgical-item-main { min-width:0; }
+.liturgical-item-main > strong { color:var(--text); font:700 11px Manrope; line-height:1.5; }
+.liturgical-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; color:var(--muted); font-size:8px; }
+.liturgical-item-main p { margin:6px 0 0; color:var(--muted); font-size:9px; line-height:1.55; }
+.source-link { display:inline-block; margin-top:6px; color:#47b9de; font-size:8px; font-weight:700; }
+.liturgical-item-tags { display:flex; align-items:flex-end; flex-direction:column; gap:6px; }
+.liturgical-rank { padding:4px 7px; border:1px solid var(--line-strong); border-left-width:3px; border-radius:5px; color:var(--muted); font-size:8px; white-space:nowrap; }
+.ordinary-time-note { display:flex; align-items:flex-start; gap:12px; padding:12px; border-radius:9px; background:var(--panel-2); }
+.ordinary-time-note > .season-card-dot { margin-top:4px; }
+.ordinary-time-note strong { color:var(--text); font-size:10px; }
+.ordinary-time-note p { margin:5px 0 0; color:var(--muted); font-size:9px; line-height:1.6; }
+.ferial-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:12px; }
+.ferial-day { display:grid; grid-template-columns:68px minmax(0,1fr); gap:4px 8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:7px; }
+.ferial-day strong { color:var(--text); font-size:9px; }
+.ferial-day > span:nth-child(2) { color:var(--muted); font-size:8px; }
+.ferial-day .badge { grid-column:1/-1; justify-self:start; }
+.calendar-custom-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
+.calendar-custom-form { display:grid; align-content:start; gap:11px; padding:16px 18px; }
+.calendar-custom-form + .calendar-custom-form { border-left:1px solid var(--line); }
+.calendar-custom-form h3 { display:flex; align-items:center; gap:7px; margin:0 0 2px; color:var(--text); font:700 11px Manrope; }
+.calendar-custom-form .btn-primary,.calendar-custom-form .btn-secondary { justify-self:start; margin-top:3px; }
+.color-input { min-height:37px; padding:4px; max-width:95px; }
+@media (max-width:1050px) { .season-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:700px) {
+  .calendar-view-tabs { width:100%; display:grid; grid-template-columns:1fr 1fr; }
+  .calendar-view-tab { padding:0 7px; font-size:9px; }
+  .liturgical-hero { padding:19px; }
+  .liturgical-stats { gap:12px; }
+  .season-grid { grid-template-columns:1fr 1fr; gap:7px; }
+  .season-card { padding:10px; }
+  .liturgical-filterbar { display:grid; grid-template-columns:1fr; }
+  .liturgical-filterbar label { min-width:0; }
+  .liturgical-section-hint { display:none; }
+  .liturgical-item { grid-template-columns:37px minmax(0,1fr); gap:9px; }
+  .liturgical-date { width:36px; height:40px; }
+  .liturgical-item-tags { grid-column:2; align-items:flex-start; flex-direction:row; flex-wrap:wrap; }
+  .ferial-list { grid-template-columns:1fr; }
+  .calendar-custom-grid { grid-template-columns:1fr; }
+  .calendar-custom-form + .calendar-custom-form { border-left:0; border-top:1px solid var(--line); }
+}
