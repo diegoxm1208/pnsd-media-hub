@@ -5,6 +5,7 @@ La base viva del proyecto fue preexistente. Las migraciones de esta carpeta regi
 1. `20261226015416_media_hub_foundation_2027.sql`: tablas de organización, calendario/serie, reglas litúrgicas editables, plantillas, asignaciones, revisión, Inbox, publicaciones, notificaciones, auditoría, papelera e integraciones; ampliaciones aditivas a las tablas originales y datos iniciales de plantillas.
 2. `20261226020030_media_hub_security_and_indexes.sql`: funciones de permisos privadas, RLS de las tablas nuevas, índices de consulta y auditoría de cambios.
 3. `20261226020101_media_hub_archive_and_editing.sql`: campos de archivado para Inbox y publicaciones.
+4. `20261226020405_media_hub_default_team_roles.sql`: perfiles operativos adicionales sin permisos globales automáticos.
 
 ## Importante para una instalación nueva
 
