@@ -53,7 +53,11 @@ function normalizeValue(value: FormDataEntryValue | null, type?: string): string
       return null;
     }
   }
-  if (type === "datetime-local") return new Date(raw).toISOString();
+  if (type === "datetime-local") {
+    const panamaLocal = raw.length === 16 ? `${raw}:00` : raw;
+    const parsed = new Date(`${panamaLocal}-05:00`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
   return raw;
 }
 
@@ -82,7 +86,10 @@ export async function guardarRegistro(formData: FormData) {
   if (!titleField) redirect(`/m/${moduleKey}/nuevo?error=campos`);
 
   if (config.table === "requests" && !id) row.status = row.status ?? "Recibida";
-  if (config.table === "inbox_items" && !id) row.status = row.status ?? "Recibido";
+  if (config.table === "inbox_items" && !id) {
+    row.status = row.status ?? "Recibido";
+    row.source = row.source ?? "Manual";
+  }
   row.updated_at = new Date().toISOString();
 
   const query = supabase.from(config.table);
