@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Instagram, Facebook, Music2, MessageCircle, Globe2, Youtube, FileText, Clock3, ExternalLink, PencilLine } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { archivarRegistro } from "@/app/actions";
@@ -63,6 +63,58 @@ export default async function ModulePage({ params, searchParams }: Props) {
             <strong>{filters.q ? "No encontramos coincidencias" : `Todavía no hay ${config.title.toLowerCase()}`}</strong>
             <p>{filters.q ? "Prueba con otro término de búsqueda." : "Crea el primer registro para empezar a organizar este espacio de trabajo."}</p>
             {!filters.q ? <Link href={`/m/${mod}/nuevo`} className="btn-primary"><Plus size={14} /> Crear {config.singular}</Link> : null}
+          </div>
+        ) : mod === "publicaciones" ? (
+          <div className="editorial-preview-grid">
+            {items.map(row => {
+              const title = String(row.title ?? "Publicación sin título");
+              const platform = String(row.platform ?? "");
+              const format = String(row.format ?? "");
+              const status = String(row.publication_status ?? "Sin estado");
+              const scheduled = row.scheduled_at ? new Intl.DateTimeFormat("es-PA", {
+                dateStyle: "full", timeStyle: "short", timeZone: "America/Panama"
+              }).format(new Date(String(row.scheduled_at))) : "Sin fecha programada";
+              const publishedUrl = String(row.published_url ?? "");
+              const notes = String(row.notes ?? "");
+              const platformIcons: Record<string, typeof Instagram> = {
+                Instagram, Facebook, TikTok: Music2, WhatsApp: MessageCircle,
+                "Sitio web": Globe2, YouTube
+              };
+              const PlatformIcon = platformIcons[platform] ?? FileText;
+              return (
+                <article className="editorial-preview-card" key={String(row.id)}>
+                  <div className="editorial-preview-top">
+                    <span className={`editorial-platform editorial-platform-${platform.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>
+                      <PlatformIcon size={15}/>{platform || "Plataforma sin seleccionar"}
+                    </span>
+                    <span className={`badge ${statusTone(status)}`}>{status}</span>
+                  </div>
+                  <h3>{title}</h3>
+                  <div className="editorial-preview-details">
+                    <div className="editorial-preview-detail">
+                      <span><CalendarDays size={13}/> Fecha y hora</span>
+                      <strong>{scheduled}</strong>
+                    </div>
+                    <div className="editorial-preview-detail">
+                      <span><FileText size={13}/> Formato</span>
+                      <strong>{format || "Sin formato"}</strong>
+                    </div>
+                    <div className="editorial-preview-detail editorial-preview-link">
+                      <span><ExternalLink size={13}/> Enlace publicado</span>
+                      {publishedUrl ? <a href={publishedUrl} target="_blank" rel="noopener noreferrer">{publishedUrl}<ExternalLink size={12}/></a> : <strong>Sin enlace registrado</strong>}
+                    </div>
+                  </div>
+                  <div className="editorial-preview-notes">
+                    <span>Notas y detalles</span>
+                    <p>{notes.trim() || "No se añadieron notas para esta publicación."}</p>
+                  </div>
+                  <div className="editorial-preview-footer">
+                    <Link href={`/m/${mod}/${row.id}`} className="btn-secondary"><PencilLine size={13}/> Ver / editar detalles</Link>
+                    {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={`Archivar ${title}`} title="Archivar"><Archive size={14}/> Archivar</button></form> : null}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="table-wrap">
