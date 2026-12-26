@@ -26,12 +26,20 @@ async function requirePermission(permission: string) {
 }
 
 export async function iniciarSesion(formData: FormData) {
-  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+  const identifier = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "/");
-  if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username) || !password) redirect("/login?error=datos");
+  if (!identifier || !password) redirect("/login?error=datos");
+
   const supabase = await db();
-  const email = username + "@accounts.pnsd.invalid";
+  let email = identifier;
+  if (!identifier.includes("@")) {
+    if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) redirect("/login?error=datos");
+    email = identifier === "admin"
+      ? (process.env.PNSD_ADMIN_LOGIN_EMAIL ?? "").trim().toLowerCase()
+      : identifier + "@accounts.pnsd.invalid";
+  }
+  if (!email) redirect("/login?error=config");
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect("/login?error=credenciales");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";

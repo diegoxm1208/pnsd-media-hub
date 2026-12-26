@@ -30,12 +30,13 @@ export default async function LoginPage({ searchParams }: {
           <div className="eyebrow" style={{marginBottom:12}}>BIENVENIDO DE VUELTA</div>
           <h2>Ingresa a tu espacio</h2>
           <p>Utiliza las credenciales que te proporcionó la administración del equipo.</p>
-          {query.error === "credenciales" ? <div className="toast-error">No pudimos iniciar sesión. Revisa tu usuario y contraseña.</div> : null}
-          {query.error === "datos" ? <div className="toast-error">Completa el usuario y la contraseña.</div> : null}
+          {query.error === "credenciales" ? <div className="toast-error">No pudimos iniciar sesión. Revisa tu usuario o correo y la contraseña.</div> : null}
+          {query.error === "datos" ? <div className="toast-error">Escribe un usuario o correo válido y tu contraseña.</div> : null}
+          {query.error === "config" ? <div className="toast-error">La cuenta administradora necesita configuración. Contacta al administrador técnico.</div> : null}
           {query.setup ? <div className="toast-error">Falta configurar la conexión con Supabase en las variables de entorno.</div> : null}
           <form action={iniciarSesion}>
             <input type="hidden" name="next" value={query.next ?? "/"} />
-            <div className="form-field"><label htmlFor="username">Usuario</label><input className="input" id="username" name="username" type="text" autoComplete="username" placeholder="Tu nombre de usuario" minLength={3} maxLength={24} required /></div>
+            <div className="form-field"><label htmlFor="username">Usuario o correo</label><input className="input" id="username" name="username" type="text" autoComplete="username" placeholder="admin o tu correo electrónico" required /></div>
             <div className="form-field" style={{marginTop:14}}><label htmlFor="password">Contraseña</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" required /></div>
             <button className="btn-primary" type="submit" style={{marginTop:22}}>Entrar al Media Hub <span aria-hidden>→</span></button>
           </form>
