@@ -32,6 +32,7 @@ export async function iniciarSesion(formData: FormData) {
   if (!identifier || !password) redirect("/login?error=datos");
 
   const supabase = await db();
+  // Map the public admin username to its original verified Supabase email.
   let email = identifier;
   if (!identifier.includes("@")) {
     if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) redirect("/login?error=datos");
