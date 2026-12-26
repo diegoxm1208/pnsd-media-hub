@@ -71,8 +71,8 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
     return;
    }
    setUserId(data.user?.id??null);
-   setMessage(created?.message??"Solicitud enviada. Administración debe aprobar la vinculación de tu perfil.");
-   router.refresh();
+   setMessage(created?.message??"Cuenta creada y perfil vinculado automáticamente.");
+   router.replace("/");router.refresh();
    return;
   }
 
