@@ -29,7 +29,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
   const archiveTables = ["events","tasks","productions","deliverables","campaigns","requests","assets","inbox_items","publications"];
   if (!archiveTables.includes(config.table)) notFound();
   let query = supabase.from(config.table).select("*").is("archived_at", null).order("created_at", { ascending: false }).limit(100);
-  const { data: canCreate } = config.permission === "member"
+  const { data: canCreate } = config.table === "events" || config.permission === "member"
     ? await supabase.rpc("is_member")
     : await supabase.rpc("has_perm", { p: config.permission });
   const archivePermission = config.table === "inbox_items" ? "inbox.administrar" : config.permission === "member" ? "operacion.administrar" : config.permission;
