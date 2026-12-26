@@ -23,7 +23,7 @@ export default async function EquipoPage({ searchParams }: { searchParams:Promis
   return (
     <>
       <PageHeading eyebrow="ORGANIZACIÓN" title="Equipo" description="Directorio privado de integrantes y colaboradores del Equipo de Medios."
-        action={canManage?<Link href={params.nuevo?"#nuevo":"/equipo?nuevo=1#nuevo"} className="btn-primary"><Plus size={14}/> Añadir integrante</Link>:undefined}/>
+        action={canManage?<><Link href="/admin/catalogos" className="btn-secondary">Pastorales y capillas</Link><Link href={params.nuevo?"#nuevo":"/equipo?nuevo=1#nuevo"} className="btn-primary"><Plus size={14}/> Añadir integrante</Link></>:undefined}/>
       {params.error?<div className="toast-error">No se pudo completar la operación. Revisa los datos y los permisos asignados.</div>:null}
       {params.creado?<div className="toast-success">El integrante fue registrado.</div>:null}
       {params.actualizado?<div className="toast-success">El estado fue actualizado.</div>:null}
