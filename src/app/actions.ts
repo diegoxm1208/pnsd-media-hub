@@ -476,3 +476,28 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   revalidatePath("/mi-perfil");revalidatePath("/equipo");revalidatePath("/equipo/"+profileId);revalidatePath("/");
   return {ok:true,message:"Perfil actualizado correctamente."};
 }
+
+
+export async function crearOpcionComunidad(formData: FormData) {
+  const supabase = await requirePermission("equipo.administrar");
+  const kind = String(formData.get("kind") ?? "");
+  const name = String(formData.get("name") ?? "").trim().slice(0,120);
+  if (!name || !["pastoral","capilla"].includes(kind)) redirect("/admin/catalogos?error=datos");
+  const table = kind === "pastoral" ? "pastorals" : "chapels";
+  const { error } = await supabase.from(table).insert({name});
+  if (error) redirect("/admin/catalogos?error=duplicado");
+  revalidatePath("/admin/catalogos"); revalidatePath("/mi-perfil"); revalidatePath("/activar");
+  redirect("/admin/catalogos?guardado=1");
+}
+
+export async function archivarOpcionComunidad(formData: FormData) {
+  const supabase = await requirePermission("equipo.administrar");
+  const kind = String(formData.get("kind") ?? "");
+  const id = String(formData.get("id") ?? "");
+  if (!id || !["pastoral","capilla"].includes(kind)) redirect("/admin/catalogos?error=datos");
+  const table = kind === "pastoral" ? "pastorals" : "chapels";
+  const { error } = await supabase.from(table).update({archived_at:new Date().toISOString()}).eq("id",id);
+  if (error) redirect("/admin/catalogos?error=archivar");
+  revalidatePath("/admin/catalogos"); revalidatePath("/mi-perfil"); revalidatePath("/activar");
+  redirect("/admin/catalogos?archivado=1");
+}
