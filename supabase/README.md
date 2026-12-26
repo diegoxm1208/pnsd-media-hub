@@ -7,6 +7,7 @@ La base viva del proyecto fue preexistente. Las migraciones de esta carpeta regi
 3. `20261226020101_media_hub_archive_and_editing.sql`: campos de archivado para Inbox y publicaciones.
 4. `20261226020658_media_hub_default_team_roles.sql`: perfiles operativos adicionales sin permisos globales automáticos.
 5. `20261226021026_media_hub_superadmin_global_permissions.sql`: acceso explícito del Superadministrador a configuración e integraciones globales, con gestión de notificaciones para roles de dirección.
+6. `20261226022847_liturgical_calendar_panama_2026_2027_profiles.sql`: catálogo del año litúrgico 2026–2027, tiempos, secciones, celebraciones, bucket privado de avatares y protección para evitar dejar el equipo sin Superadministrador activo.
 
 ## Importante para una instalación nueva
 
