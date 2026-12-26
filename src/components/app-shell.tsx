@@ -53,7 +53,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
 
   useEffect(() => {
     const supabase = browserDb();
-    const tables = ["profiles","profile_private_details","user_communities","user_role_assignments","pastorals","chapels","tasks","task_assignments","events","requests","productions","publications","campaigns","notifications"];
+    const tables = ["profiles","profile_private_details","profile_link_requests","user_communities","user_role_assignments","pastorals","chapels","tasks","task_assignments","events","requests","productions","publications","campaigns","notifications"];
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
