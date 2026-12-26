@@ -16,7 +16,7 @@ function formatValue(value: unknown) {
 
 export default async function EditRecordPage({ params, searchParams }: {
   params: Promise<{ mod: string; id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; returnTo?: string }>;
 }) {
   const { mod, id } = await params;
   const query = await searchParams;
@@ -39,13 +39,15 @@ export default async function EditRecordPage({ params, searchParams }: {
     : await supabase.rpc("has_perm", { p: editPermission });
 
   const title = String(record.name ?? record.title ?? "Registro");
+  const returnToCalendar = config.table === "events" && query.returnTo === "calendario";
+  const returnHref = returnToCalendar ? "/calendario" : `/m/${mod}`;
   return (
     <>
       <PageHeading eyebrow={config.title.toUpperCase()} title={title}
         description={canEdit ? "Consulta o actualiza la información de este registro." : "Vista de consulta. Tu rol no permite modificar este registro."}
-        action={<Link href={`/m/${mod}`} className="btn-secondary"><ArrowLeft size={14}/> Volver</Link>} />
+        action={<Link href={returnHref} className="btn-secondary"><ArrowLeft size={14}/> Volver</Link>} />
       {query.error ? <div className="toast-error">No se pudo guardar. Revisa tus permisos y los datos introducidos.</div> : null}
-      {canEdit ? <RecordForm config={config} moduleKey={mod} record={record as Record<string, unknown>} /> :
+      {canEdit ? <RecordForm config={config} moduleKey={mod} record={record as Record<string, unknown>} returnTo={returnToCalendar ? "/calendario" : undefined} /> :
         <section className="surface">
           <div className="surface-header"><div><h2>Información del registro</h2><p>Los datos se muestran según los permisos de tu cuenta.</p></div><span className="badge"><LockKeyhole size={11}/> Solo lectura</span></div>
           <div className="surface-body">
