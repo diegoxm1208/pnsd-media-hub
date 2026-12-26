@@ -426,8 +426,10 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   const birthDate=String(formData.get("birth_date")??"").trim();
   const avatarUrl=String(formData.get("avatar_url")??"").trim();
   const emailValue=String(formData.get("email")??"").trim().toLowerCase();
-  const pastoralId=String(formData.get("pastoral_id")??"").trim();
+  const pastoralIds=Array.from(new Set(formData.getAll("pastoral_ids").map(v=>String(v).trim()).filter(Boolean)));
   const chapelId=String(formData.get("chapel_id")??"").trim();
+  const allowedSpecialties=["Fotógrafo","Diseño gráfico","Coordinación de medios","Contenido","Escritor o guionista","Videógrafo"];
+  const specialties=Array.from(new Set(formData.getAll("specialties").map(v=>String(v).trim()).filter(v=>allowedSpecialties.includes(v))));
   if(!/^[0-9a-f-]{36}$/i.test(profileId)||!firstName||!lastName)return {ok:false,message:"Completa el nombre y apellido."};
   const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id,avatar_url").eq("id",profileId).maybeSingle();
   if(targetError||!target)return {ok:false,message:"No encontramos ese perfil."};
@@ -442,15 +444,17 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
         ||!parsed.pathname.startsWith("/storage/v1/object/public/profile-photos/"+profileId+"/"))throw new Error();
     }catch{return {ok:false,message:"La foto debe ser una imagen subida al espacio de fotos del perfil."};}
   }
-  if(pastoralId){
-    const {data}=await supabase.from("pastorals").select("id").eq("id",pastoralId).is("archived_at",null).maybeSingle();
-    if(!data)return {ok:false,message:"El apostolado seleccionado ya no está disponible."};
+  const {data:mediaPastoral}=await supabase.from("pastorals").select("id").eq("name","Pastoral de Medios").is("archived_at",null).maybeSingle();
+  if(mediaPastoral&&!pastoralIds.includes(mediaPastoral.id))pastoralIds.push(mediaPastoral.id);
+  if(pastoralIds.length){
+    const {data}=await supabase.from("pastorals").select("id").in("id",pastoralIds).is("archived_at",null);
+    if((data??[]).length!==pastoralIds.length)return {ok:false,message:"Uno de los apostolados seleccionados ya no está disponible."};
   }
   if(chapelId){
     const {data}=await supabase.from("chapels").select("id").eq("id",chapelId).is("archived_at",null).maybeSingle();
     if(!data)return {ok:false,message:"La capilla seleccionada ya no está disponible."};
   }
-  const profileUpdate:Record<string,unknown>={first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()};
+  const profileUpdate:Record<string,unknown>={first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,specialties,updated_at:new Date().toISOString()};
   if(canManage && formData.has("email")){
     if(target.user_id)return {ok:false,message:"Esta cuenta ya está vinculada. Su correo de acceso debe cambiarse mediante el proceso seguro de autenticación."};
     if(emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))return {ok:false,message:"Escribe un correo electrónico válido."};
@@ -464,11 +468,10 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   if(detailsError)return {ok:false,message:"Se guardó el nombre, pero no pudimos actualizar la fecha de nacimiento."};
   const {error:deleteError}=await supabase.from("user_communities").delete().eq("profile_id",profileId);
   if(deleteError)return {ok:false,message:"Se guardaron los datos personales, pero no pudimos actualizar la comunidad."};
-  if(pastoralId||chapelId){
-    const {error:communityError}=await supabase.from("user_communities").insert({
-      profile_id:profileId,pastoral_id:pastoralId||null,chapel_id:chapelId||null
-    });
-    if(communityError)return {ok:false,message:"Se guardaron los datos personales, pero no pudimos guardar la capilla o el apostolado."};
+  const communityRows=[...pastoralIds.map(id=>({profile_id:profileId,pastoral_id:id,chapel_id:null})),...(chapelId?[{profile_id:profileId,pastoral_id:null,chapel_id:chapelId}]:[])];
+  if(communityRows.length){
+    const {error:communityError}=await supabase.from("user_communities").insert(communityRows);
+    if(communityError)return {ok:false,message:"Se guardaron los datos personales, pero no pudimos guardar la capilla o los apostolados."};
   }
   revalidatePath("/mi-perfil");revalidatePath("/equipo");revalidatePath("/equipo/"+profileId);revalidatePath("/");
   return {ok:true,message:"Perfil actualizado correctamente."};
