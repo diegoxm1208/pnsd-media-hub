@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck, ArrowUpRight, MapPin, Clock3, PencilLine } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { crearCelebracionLiturgica, crearSeccionLiturgica } from "@/app/actions";
@@ -33,36 +33,44 @@ export default async function CalendarPage({searchParams}:Props) {
   const startDate=`${selected}-01`,endDate=`${selected}-${String(days).padStart(2,"0")}`;
   const prev=toMonth(new Date(Date.UTC(yr,mo-2,1))),next=toMonth(new Date(Date.UTC(yr,mo,1)));
   const isLiturgical=query.vista==="liturgico";
-  const [{data:events,error:eventError},{data:monthCelebrations,error:celebrationError}] = await Promise.all([
+  const [{data:events,error:eventError},{data:monthCelebrations,error:celebrationError},{data:isMember}] = await Promise.all([
     supabase.from("events").select("id,name,start_date,start_time,category,status,location").is("archived_at",null).gte("start_date",startDate).lte("start_date",endDate).neq("status","Cancelado").order("start_date").limit(250),
-    supabase.from("liturgical_celebrations").select("id,celebration_date,title,rank_label,liturgical_color").eq("liturgical_year","2026-2027").gte("celebration_date",startDate).lte("celebration_date",endDate).order("celebration_date")
+    supabase.from("liturgical_celebrations").select("id,celebration_date,title,rank_label,liturgical_color").eq("liturgical_year","2026-2027").gte("celebration_date",startDate).lte("celebration_date",endDate).order("celebration_date"),
+    supabase.rpc("is_member")
   ]);
-  const [{data:seasons},{data:sections},{data:celebrations},{data:canManage}] = isLiturgical ? await Promise.all([
+  const [{data:seasons},{data:sections},{data:celebrations}] = isLiturgical ? await Promise.all([
     supabase.from("liturgical_seasons").select("*").eq("liturgical_year","2026-2027").order("sort_order"),
     supabase.from("liturgical_sections").select("*").is("archived_at",null).order("sort_order"),
-    supabase.from("liturgical_celebrations").select("*").eq("liturgical_year","2026-2027").order("celebration_date"),
-    supabase.rpc("has_perm",{p:"calendario.administrar"})
-  ]) : [{data:[]},{data:[]},{data:[]},{data:false}];
+    supabase.from("liturgical_celebrations").select("*").eq("liturgical_year","2026-2027").order("celebration_date")
+  ]) : [{data:[]},{data:[]},{data:[]}];
   return <>
-    <PageHeading eyebrow="PLANIFICACIÓN" title="Calendario" description="Agenda parroquial y año litúrgico, con los tiempos y las celebraciones claramente separados."
-      action={<><a href="/calendario.ics" className="btn-secondary">Exportar iCalendar</a><Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Nuevo evento</Link></>} />
+    <PageHeading eyebrow="PLANIFICACIÓN · EN COMUNIDAD" title="Calendario" description="Todo lo que vive la parroquia, organizado con colores y listo para que el equipo lo mantenga al día."
+      action={<><a href="/calendario.ics" className="btn-secondary">Exportar iCalendar</a>{isMember?<Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Nuevo evento</Link>:null}</>} />
     <div className="calendar-view-tabs" role="tablist" aria-label="Vistas del calendario">
       <Link href={`/calendario?mes=${selected}`} className={`calendar-view-tab ${!isLiturgical?"active":""}`}><CalendarDays size={15}/> Agenda parroquial</Link>
       <Link href="/calendario?vista=liturgico" className={`calendar-view-tab ${isLiturgical?"active":""}`}><Church size={15}/> Año litúrgico</Link>
     </div>
-    {query.guardado?<div className="toast-success">{query.guardado==="seccion"?"La nueva sección quedó creada.":"La celebración quedó añadida al calendario."}</div>:null}
+    {query.guardado?<div className="toast-success">{query.guardado==="seccion"?"La nueva sección quedó creada.":query.guardado==="actualizacion"?"La celebración se actualizó para todo el equipo.":"La celebración quedó añadida al calendario."}</div>:null}
     {query.error?<div className="toast-error">No se pudo guardar. Verifica los datos y tus permisos.</div>:null}
     {!isLiturgical?<>
-      <section className="surface">
-        <div className="surface-header">
-          <div><div className="section-title" style={{textTransform:"capitalize",fontSize:15}}>{monthTitle(yr,mo)}</div><p>{events?.length??0} eventos · {monthCelebrations?.length??0} celebraciones litúrgicas</p></div>
-          <div style={{display:"flex",gap:7,alignItems:"center"}}>
-            <Link href={`/calendario?mes=${prev}`} className="btn-secondary" aria-label="Mes anterior"><ChevronLeft size={15}/></Link>
-            <Link href="/calendario" className="btn-secondary">Hoy</Link>
-            <Link href={`/calendario?mes=${next}`} className="btn-secondary" aria-label="Mes siguiente"><ChevronRight size={15}/></Link>
+      <section className="surface calendar-month-surface">
+        <div className="calendar-month-header">
+          <div className="calendar-month-copy">
+            <span className="calendar-eyebrow"><Sparkles size={13}/> TU AGENDA PARROQUIAL</span>
+            <h2>{monthTitle(yr,mo)}</h2>
+            <p>Una mirada clara a lo que viene. Toca cualquier actividad para abrirla y editarla.</p>
+            <div className="calendar-month-kpis">
+              <span><strong>{events?.length??0}</strong> eventos</span>
+              <span><strong>{monthCelebrations?.length??0}</strong> celebraciones</span>
+            </div>
+          </div>
+          <div className="calendar-month-controls">
+            <Link href={`/calendario?mes=${prev}`} className="calendar-nav-button" aria-label="Mes anterior"><ChevronLeft size={17}/></Link>
+            <Link href="/calendario" className="calendar-today-button">Hoy</Link>
+            <Link href={`/calendario?mes=${next}`} className="calendar-nav-button" aria-label="Mes siguiente"><ChevronRight size={17}/></Link>
           </div>
         </div>
-        <div className="calendar-grid">
+        <div className="calendar-grid calendar-grid-colorful">
           {WEEKDAYS.map(d=><div className="calendar-weekday" key={d}>{d}</div>)}
           {Array.from({length:cells},(_,i)=>{
             const day=i-firstWeekday+1;
@@ -71,30 +79,58 @@ export default async function CalendarPage({searchParams}:Props) {
             const key=`${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
             const dayEvents=(events??[]).filter(e=>e.start_date===key);
             const dayCelebrations=(monthCelebrations??[]).filter(c=>c.celebration_date===key);
-            return <div className={`calendar-day ${!inMonth?"calendar-day-muted":""}`} key={key}>
-              <div className="calendar-day-number" style={key===today?{color:"#00b9e8",fontWeight:900}:undefined}>{date.getUTCDate()}</div>
-              {dayCelebrations.slice(0,2).map(c=><span key={c.id} className="calendar-event calendar-event-liturgical" title={c.rank_label}>{c.title}</span>)}
-              {dayEvents.slice(0,3).map(e=><Link key={e.id} href={`/m/eventos/${e.id}`} className="calendar-event">{e.name}</Link>)}
-              {dayEvents.length+dayCelebrations.length>4?<span className="muted" style={{fontSize:8}}>+{dayEvents.length+dayCelebrations.length-4} más</span>:null}
+            const total=dayEvents.length+dayCelebrations.length;
+            return <div className={`calendar-day calendar-day-card ${!inMonth?"calendar-day-muted":""} ${key===today?"calendar-day-today":""}`} key={key}>
+              <div className="calendar-day-top">
+                <span className="calendar-day-number">{date.getUTCDate()}</span>
+                {key===today?<span className="calendar-today-label">HOY</span>:total>0?<span className="calendar-day-count">{total}</span>:null}
+              </div>
+              <div className="calendar-day-events">
+                {dayCelebrations.slice(0,2).map(c=><Link key={c.id} href={`/calendario/celebracion/${c.id}`} className="calendar-event calendar-event-liturgical" title={`Editar ${c.title}`} aria-label={`Editar celebración: ${c.title}`}>
+                  <span className="calendar-event-dot"/><span>{c.title}</span>
+                </Link>)}
+                {dayEvents.slice(0,2).map(e=><Link key={e.id} href={`/m/eventos/${e.id}`} className="calendar-event calendar-event-parish" title={`Editar ${e.name}`} aria-label={`Editar evento: ${e.name}`}>
+                  <span className="calendar-event-dot"/><span>{e.name}</span>
+                  {e.start_time?<small>{e.start_time.slice(0,5)}</small>:null}
+                </Link>)}
+              </div>
+              {total>4?<span className="calendar-more-events">+{total-4} más</span>:null}
             </div>;
           })}
         </div>
-        <div className="calendar-legend"><span><i className="legend-dot" style={{background:"#00b9e8"}}/> Eventos parroquiales</span><span><i className="legend-dot" style={{background:"#c19b4d"}}/> Celebraciones litúrgicas</span></div>
+        <div className="calendar-legend calendar-legend-colorful">
+          <span><i className="legend-dot" style={{background:"#28A7D7"}}/> Eventos parroquiales</span>
+          <span><i className="legend-dot" style={{background:"#D0A34F"}}/> Celebraciones litúrgicas</span>
+          <span className="calendar-edit-hint"><PencilLine size={12}/> Toca para editar</span>
+        </div>
         {eventError||celebrationError?<div className="toast-error" style={{margin:14}}>No se pudieron consultar todos los eventos.</div>:null}
       </section>
-      <section className="surface" style={{marginTop:15}}>
-        <div className="surface-header"><div><h2>Agenda del mes</h2><p>Eventos parroquiales y celebraciones litúrgicas registrados.</p></div></div>
-        {!(events?.length)&&!(monthCelebrations?.length)?<div className="empty-state"><strong>Sin actividades este mes</strong><p>Los eventos y las celebraciones del calendario litúrgico aparecerán aquí.</p></div>:
-          <div className="surface-body"><div className="list-stack">
-            {[...(monthCelebrations??[]).map(c=>({date:c.celebration_date,title:c.title,detail:c.rank_label,href:"/calendario?vista=liturgico",time:"Liturgia"})),...(events??[]).map(e=>({date:e.start_date??"",title:e.name,detail:[e.location,e.category].filter(Boolean).join(" · "),href:`/m/eventos/${e.id}`,time:e.start_time?.slice(0,5)??"Hora pendiente"}))].sort((a,b)=>a.date.localeCompare(b.date)).map((item,i)=><Link className="list-row" href={item.href} key={item.title+i}>
-              <span className="list-marker"><strong>{item.date.slice(8,10)}</strong><small>{item.date?dateLabel(item.date,{month:"short"}):"s/f"}</small></span>
-              <span className="list-copy"><strong>{item.title}</strong><small>{item.detail}</small></span><span className="list-meta">{item.time}</span>
+      <section className="calendar-agenda-section">
+        <div className="calendar-agenda-heading">
+          <div><span className="calendar-eyebrow">LO QUE VIENE</span><h2>Agenda del mes</h2><p>Abre una actividad para revisar o modificar sus datos.</p></div>
+          <span className="calendar-agenda-total">{(events?.length??0)+(monthCelebrations?.length??0)} actividades</span>
+        </div>
+        {!(events?.length)&&!(monthCelebrations?.length)?<div className="calendar-empty">
+          <div className="calendar-empty-icon"><CalendarDays size={24}/></div>
+          <strong>Este mes todavía está libre</strong>
+          <p>Cuando agregues actividades o celebraciones, aparecerán aquí.</p>
+          {isMember?<Link href="/m/eventos/nuevo" className="btn-primary"><Plus size={14}/> Agregar primer evento</Link>:null}
+        </div>:
+          <div className="calendar-agenda-grid">
+            {[...(monthCelebrations??[]).map(c=>({id:c.id,date:c.celebration_date,title:c.title,detail:c.rank_label,href:`/calendario/celebracion/${c.id}`,time:"Celebración litúrgica",kind:"liturgical" as const})),...(events??[]).map(e=>({id:e.id,date:e.start_date??"",title:e.name,detail:[e.location,e.category].filter(Boolean).join(" · "),href:`/m/eventos/${e.id}`,time:e.start_time?.slice(0,5)??"Hora pendiente",kind:"parish" as const}))].sort((a,b)=>a.date.localeCompare(b.date)).map(item=><Link className={`calendar-agenda-card calendar-agenda-${item.kind}`} href={item.href} key={item.kind+item.id}>
+              <span className="calendar-agenda-date"><strong>{item.date.slice(8,10)}</strong><small>{item.date?dateLabel(item.date,{month:"short"}):"s/f"}</small></span>
+              <span className="calendar-agenda-main">
+                <small className="calendar-agenda-type">{item.kind==="liturgical"?"✦ AÑO LITÚRGICO":"● VIDA PARROQUIAL"}</small>
+                <strong>{item.title}</strong>
+                <span>{item.detail||"Sin detalles adicionales"}</span>
+              </span>
+              <span className="calendar-agenda-meta">{item.time}<span><PencilLine size={12}/> Editar <ArrowUpRight size={13}/></span></span>
             </Link>)}
-          </div></div>}
+          </div>}
       </section>
     </>:<LiturgicalYearView
       seasons={(seasons??[]) as Season[]} sections={(sections??[]) as Section[]} celebrations={(celebrations??[]) as Celebration[]}
-      category={query.categoria??"all"} season={query.tiempo??"all"} showFerial={query.ferias==="1"} canManage={Boolean(canManage)}
+      category={query.categoria??"all"} season={query.tiempo??"all"} showFerial={query.ferias==="1"} canManage={Boolean(isMember)}
     />}
   </>;
 }
@@ -132,7 +168,7 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
     <section className="liturgical-seasons">
       <div className="surface-header" style={{paddingLeft:0,paddingRight:0,border:0}}><div><h2>Tiempos litúrgicos</h2><p>Adviento, Navidad, Tiempo Ordinario, Cuaresma, Semana Santa, Triduo y Pascua.</p></div></div>
       <div className="season-grid">
-        {seasons.map(s=><Link key={s.id} href={`/calendario?vista=liturgico&tiempo=${s.season_key}`} className={`season-card ${season===s.season_key?"season-card-active":""}`} style={{borderTopColor:s.color}}>
+        {seasons.map(s=><Link key={s.id} href={`/calendario?vista=liturgico&tiempo=${s.season_key}`} className={`season-card ${season===s.season_key?"season-card-active":""}`} style={{borderTopColor:s.color,background:`linear-gradient(145deg, ${s.color}22, var(--panel) 68%)`}}>
           <span className="season-card-dot" style={{background:s.color}}/><strong>{s.name}</strong>
           <small>{dateLabel(s.starts_on)} – {dateLabel(s.ends_on,{day:"numeric",month:"short",year:"numeric"})}</small>
           <span>{s.season_key.includes("ordinario")?"Tiempo Ordinario":s.name}</span><i>{s.description}</i>
@@ -153,11 +189,11 @@ function LiturgicalYearView({seasons,sections,celebrations,category,season,showF
           {groups.map(s=><details className="liturgical-section" key={s.id} open>
             <summary><span className="liturgical-section-marker" style={{background:s.color}}/><span className="liturgical-section-title">{s.name}</span><span className="badge">{s.items.length}</span><span className="muted liturgical-section-hint">{s.description}</span></summary>
             <div className="liturgical-items">
-              {s.items.map(c=><article className="liturgical-item" key={c.id}>
+              {s.items.map(c=><div className="liturgical-item" key={c.id}>
                 <div className="liturgical-date"><strong>{dateLabel(c.celebration_date,{day:"numeric"})}</strong><small>{dateLabel(c.celebration_date,{month:"short"})}</small></div>
-                <div className="liturgical-item-main"><strong>{c.title}</strong><div className="liturgical-meta"><span>{dateLabel(c.celebration_date,{weekday:"long",year:"numeric"})}</span><span>{scopeLabel[c.scope]??c.scope}</span>{c.is_transfer&&c.original_date?<span>Trasladada desde {dateLabel(c.original_date)}</span>:null}</div>
+                <div className="liturgical-item-main"><Link href={`/calendario/celebracion/${c.id}`} className="liturgical-event-link">{c.title}<ArrowUpRight size={13}/></Link><div className="liturgical-meta"><span>{dateLabel(c.celebration_date,{weekday:"long",year:"numeric"})}</span><span>{scopeLabel[c.scope]??c.scope}</span>{c.is_transfer&&c.original_date?<span>Trasladada desde {dateLabel(c.original_date)}</span>:null}</div>
                   {c.notes?<p>{c.notes}</p>:null}{c.source_url?<a href={c.source_url} target="_blank" rel="noreferrer" className="source-link">{c.source_title??"Fuente litúrgica"} ↗</a>:null}
-                </div><div className="liturgical-item-tags"><span className="liturgical-rank" style={{borderColor:c.liturgical_color}}>{c.rank_label}</span>{c.verification_status==="pendiente_revision"?<span className="badge badge-warning">Verificar Ordo</span>:null}</div>
+                </div><div className="liturgical-item-tags"><span className="liturgical-rank" style={{borderColor:c.liturgical_color}}>{c.rank_label}</span><Link href={`/calendario/celebracion/${c.id}`} className="liturgical-edit-chip"><PencilLine size={11}/> Editar</Link>{c.verification_status==="pendiente_revision"?<span className="badge badge-warning">Verificar Ordo</span>:null}</div>
               </article>)}
             </div>
           </details>)}
