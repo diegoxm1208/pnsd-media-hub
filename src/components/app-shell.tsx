@@ -29,11 +29,19 @@ export function AppShell({ children, userName, roleName }: {
         // La PWA sigue funcionando como aplicación web aunque el navegador no acepte el worker.
       });
     }
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        window.location.href = "/buscar";
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
     const saved = window.localStorage.getItem("pnsd-theme");
     const prefers = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const enabled = saved ? saved === "dark" : prefers;
     setDark(enabled);
     document.documentElement.dataset.theme = enabled ? "dark" : "light";
+    return () => window.removeEventListener("keydown", onShortcut);
   }, []);
 
   function toggleTheme() {
