@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./editorial-report.css";
 import { db } from "@/lib/supabase";
 import { AppShell } from "@/components/app-shell";
 
