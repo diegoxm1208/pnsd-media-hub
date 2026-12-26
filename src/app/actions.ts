@@ -96,6 +96,7 @@ export async function guardarRegistro(formData: FormData) {
     ? Array.from(new Set([primaryAssigneeId, ...collaboratorIds].filter(Boolean))).slice(0, 50)
     : [];
   let previousAssigneeIds: string[] = [];
+  let previousAssignmentRowIds: string[] = [];
   let currentProfileId: string | null = null;
 
   if (isTask) {
@@ -104,9 +105,10 @@ export async function guardarRegistro(formData: FormData) {
         supabase.from("tasks").select("owner_id").eq("id", id).maybeSingle(),
         supabase.from("task_assignments").select("profile_id").eq("task_id", id)
       ]);
+      previousAssignmentRowIds = (currentAssignments ?? []).map(item => String(item.profile_id));
       previousAssigneeIds = Array.from(new Set([
         ...(currentTask?.owner_id ? [String(currentTask.owner_id)] : []),
-        ...(currentAssignments ?? []).map(item => String(item.profile_id))
+        ...previousAssignmentRowIds
       ]));
     }
 
@@ -163,12 +165,18 @@ export async function guardarRegistro(formData: FormData) {
       assignment_role: profileId === row.owner_id ? "Responsable" : "Colaborador",
       assigned_by: currentProfileId
     }));
-    if (assignmentRows.length) {
-      const { error: assignmentError } = await supabase.from("task_assignments")
-        .upsert(assignmentRows, { onConflict: "task_id,profile_id" });
+    const newAssignmentRows = assignmentRows.filter(item => !previousAssignmentRowIds.includes(item.profile_id));
+    if (newAssignmentRows.length) {
+      const { error: assignmentError } = await supabase.from("task_assignments").insert(newAssignmentRows);
       if (assignmentError) redirect(`/m/tareas/${savedId}?error=asignacion`);
     }
-    const removedIds = previousAssigneeIds.filter(profileId => !assigneeIds.includes(profileId));
+    for (const item of assignmentRows.filter(row => previousAssignmentRowIds.includes(row.profile_id))) {
+      const { error: roleError } = await supabase.from("task_assignments")
+        .update({ assignment_role: item.assignment_role })
+        .eq("task_id", savedId).eq("profile_id", item.profile_id);
+      if (roleError) redirect(`/m/tareas/${savedId}?error=asignacion`);
+    }
+    const removedIds = previousAssignmentRowIds.filter(profileId => !assigneeIds.includes(profileId));
     if (removedIds.length) {
       const { error: removalError } = await supabase.from("task_assignments")
         .delete().eq("task_id", savedId).in("profile_id", removedIds);
