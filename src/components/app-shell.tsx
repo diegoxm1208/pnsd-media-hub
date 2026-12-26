@@ -16,8 +16,8 @@ const icons: Record<string, ComponentType<{ size?: number; strokeWidth?: number 
   sparkles: Sparkles, library: Library, users: Users, settings: Settings2
 };
 
-export function AppShell({ children, userName, roleName }: {
-  children: React.ReactNode; userName: string; roleName: string;
+export function AppShell({ children, userName, roleName, pendingRequests = 0 }: {
+  children: React.ReactNode; userName: string; roleName: string; pendingRequests?: number;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,9 +30,13 @@ export function AppShell({ children, userName, roleName }: {
       });
     }
     const onShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      const target = event.target as HTMLElement | null;
+      const editing = Boolean(target?.closest("input, textarea, select, [contenteditable='true']"));
+      const shortcut = (event.metaKey || event.ctrlKey || event.altKey) && event.key.toLowerCase() === "k";
+      const slashShortcut = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
+      if ((shortcut || slashShortcut) && !editing && !event.repeat && !event.isComposing) {
         event.preventDefault();
-        window.location.href = "/buscar";
+        window.location.assign("/buscar");
       }
     };
     window.addEventListener("keydown", onShortcut);
@@ -67,7 +71,7 @@ export function AppShell({ children, userName, roleName }: {
           <ChevronDown size={15} />
         </div>
         <Link href="/m/eventos/nuevo" className="sidebar-create" onClick={() => setMobileOpen(false)}>
-          <Plus size={16} strokeWidth={2.5} /> Crear nuevo <kbd>⌘ K</kbd>
+          <Plus size={16} strokeWidth={2.5} /> Crear evento
         </Link>
         <nav className="side-nav" aria-label="Navegación principal">
           {groups.map(group => (
@@ -80,7 +84,7 @@ export function AppShell({ children, userName, roleName }: {
                   <Link key={item.href} href={item.href} className={`nav-link ${active ? "nav-link-active" : ""}`} onClick={() => setMobileOpen(false)}>
                     <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
                     <span>{item.label}</span>
-                    {item.href === "/m/solicitudes" ? <i className="nav-dot" /> : null}
+                    {item.href === "/m/solicitudes" && pendingRequests > 0 ? <span className="nav-pending-count" aria-label={`${pendingRequests} solicitudes pendientes`}>{pendingRequests > 99 ? "99+" : pendingRequests}</span> : null}
                   </Link>
                 );
               })}
@@ -105,7 +109,7 @@ export function AppShell({ children, userName, roleName }: {
             <div className="breadcrumb"><span>Media Hub</span><span className="breadcrumb-slash">/</span><strong>{NAV_ITEMS.find(n => n.href === pathname)?.label ?? (pathname.startsWith("/m/") ? NAV_ITEMS.find(n => n.href === pathname.split("/").slice(0,3).join("/"))?.label ?? "Espacio de trabajo" : "Espacio de trabajo")}</strong></div>
           </div>
           <div className="topbar-actions">
-            <Link href="/buscar" className="search-trigger"><Search size={15} /><span>Buscar en todo</span><kbd>⌘ K</kbd></Link>
+            <Link href="/buscar" className="search-trigger" aria-label="Buscar en todo"><Search size={15} /><span>Buscar en todo</span><kbd>Ctrl / ⌘ K</kbd></Link>
             <span className="topbar-divider" />
             <button className="icon-button" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} onClick={toggleTheme}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
             <Link href="/notificaciones" className="icon-button notification-button" aria-label="Notificaciones"><Bell size={17} /><i /></Link>
@@ -118,7 +122,7 @@ export function AppShell({ children, userName, roleName }: {
       <nav className="mobile-bottom-nav" aria-label="Navegación móvil">
         {NAV_ITEMS.filter(n => ["/", "/calendario", "/m/tareas", "/m/solicitudes"].includes(n.href)).map(item => {
           const Icon = icons[item.icon] ?? Home;
-          return <Link key={item.href} href={item.href} className={pathname === item.href ? "mobile-bottom-active" : ""}><Icon size={19} /><span>{item.label === "Solicitudes" ? "Inbox" : item.label}</span></Link>;
+          return <Link key={item.href} href={item.href} className={pathname === item.href ? "mobile-bottom-active" : ""}><Icon size={19} /><span>{item.label === "Solicitudes" ? "Inbox" : item.label}</span>{item.href === "/m/solicitudes" && pendingRequests > 0 ? <i className="mobile-nav-pending" /> : null}</Link>;
         })}
         <button onClick={() => setMobileOpen(true)}><Menu size={19} /><span>Más</span></button>
       </nav>
