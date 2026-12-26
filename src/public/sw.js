@@ -1,4 +1,4 @@
-const CACHE = "pnsd-shell-v1";
+const CACHE = "pnsd-shell-v2";
 const SHELL = ["/icon.svg", "/manifest.webmanifest", "/sin-conexion"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
