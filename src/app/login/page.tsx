@@ -29,16 +29,16 @@ export default async function LoginPage({ searchParams }: {
           <div className="eyebrow" style={{marginBottom:12}}>BIENVENIDO DE VUELTA</div>
           <h2>Ingresa a tu espacio</h2>
           <p>Utiliza las credenciales que te proporcionó la administración del equipo.</p>
-          {query.error === "credenciales" ? <div className="toast-error">No pudimos iniciar sesión. Revisa tu correo y contraseña.</div> : null}
-          {query.error === "datos" ? <div className="toast-error">Completa el correo y la contraseña.</div> : null}
+          {query.error === "credenciales" ? <div className="toast-error">No pudimos iniciar sesión. Revisa tu usuario y contraseña.</div> : null}
+          {query.error === "datos" ? <div className="toast-error">Completa el usuario y la contraseña.</div> : null}
           {query.setup ? <div className="toast-error">Falta configurar la conexión con Supabase en las variables de entorno.</div> : null}
           <form action={iniciarSesion}>
             <input type="hidden" name="next" value={query.next ?? "/"} />
-            <div className="form-field"><label htmlFor="email">Correo electrónico</label><input className="input" id="email" name="email" type="email" autoComplete="email" placeholder="nombre@correo.com" required /></div>
+            <div className="form-field"><label htmlFor="username">Usuario</label><input className="input" id="username" name="username" type="text" autoComplete="username" placeholder="Tu nombre de usuario" minLength={3} maxLength={24} required /></div>
             <div className="form-field" style={{marginTop:14}}><label htmlFor="password">Contraseña</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" required /></div>
             <button className="btn-primary" type="submit" style={{marginTop:22}}>Entrar al Media Hub <span aria-hidden>→</span></button>
           </form>
-          <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:13,fontSize:11}}><Link href="/recuperar-acceso">Olvidé mi contraseña</Link></div>
+          <p className="login-help" style={{marginTop:13}}>¿Olvidaste tu contraseña? Solicita al administrador del Equipo de Medios que la restablezca.</p>
           <Link href="/activar" className="btn-secondary" style={{width:"100%",justifyContent:"center",marginTop:12}}>Buscar mi perfil</Link>
           <div className="login-help">¿Necesitas acceso? Solicítalo al administrador del Equipo de Medios.<br/>Tu cuenta y permisos son gestionados de forma segura.</div>
         </div>
