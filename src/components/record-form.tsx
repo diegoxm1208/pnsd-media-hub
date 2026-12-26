@@ -5,7 +5,14 @@ import type { Field, ModuleConfig } from "@/lib/modules";
 
 function displayValue(value: unknown, type?: string): string {
   if (value == null) return "";
-  if (type === "datetime-local" && typeof value === "string") return value.slice(0, 16);
+  if (type === "datetime-local" && typeof value === "string") {
+    const d = new Date(value);
+    const parts = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "America/Panama", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(d);
+    return parts.replace(" ", "T");
+  }
   return String(value);
 }
 
