@@ -67,7 +67,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
    const {data,error:signInError}=await sb.auth.signInWithPassword({email:internalEmail,password});
    setBusy(false);
    if(signInError){
-    setMessage("La cuenta quedó creada y la solicitud registrada. Ya puedes entrar con tu usuario desde la pantalla de inicio.");
+    setMessage("La cuenta quedó creada y el perfil ya está vinculado. Entra con tu usuario desde el inicio.");
     return;
    }
    setUserId(data.user?.id??null);
@@ -86,7 +86,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
  }
 
  return <div className="activation-content">
-  <div className="activation-heading"><div className="eyebrow">PRIMER ACCESO</div><h1>Encuentra tu perfil</h1><p>Busca tu nombre en el directorio y crea tu usuario y contraseña. Administración aprobará la vinculación antes de habilitar el acceso.</p></div>
+  <div className="activation-heading"><div className="eyebrow">PRIMER ACCESO</div><h1>Encuentra tu perfil</h1><p>Busca tu nombre, introduce el código de activación que te entregó administración y crea tu usuario. Tu perfil quedará vinculado automáticamente.</p></div>
   {loadError?<div className="toast-error">No se pudo cargar el directorio. Inténtalo nuevamente más tarde.</div>:null}
   {message?<div className="toast-success activation-message"><CheckCircle2 size={17}/><span>{message}</span></div>:null}
   {error?<div className="toast-error">{error}</div>:null}
