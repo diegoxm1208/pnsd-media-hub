@@ -87,6 +87,47 @@ export async function guardarRegistro(formData: FormData) {
   const titleField = row.name ?? row.title;
   if (!titleField) redirect(`/m/${moduleKey}/nuevo?error=campos`);
 
+  const isTask = config.table === "tasks";
+  const assigneeIds = isTask
+    ? Array.from(new Set(formData.getAll("assignee_ids").map(value => String(value).trim()).filter(Boolean))).slice(0, 50)
+    : [];
+  let previousAssigneeIds: string[] = [];
+  let currentProfileId: string | null = null;
+
+  if (isTask) {
+    if (id) {
+      const [{ data: currentTask }, { data: currentAssignments }] = await Promise.all([
+        supabase.from("tasks").select("owner_id").eq("id", id).maybeSingle(),
+        supabase.from("task_assignments").select("profile_id").eq("task_id", id)
+      ]);
+      previousAssigneeIds = Array.from(new Set([
+        ...(currentTask?.owner_id ? [String(currentTask.owner_id)] : []),
+        ...(currentAssignments ?? []).map(item => String(item.profile_id))
+      ]));
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: profile } = await supabase.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+      currentProfileId = profile?.id ? String(profile.id) : null;
+    }
+
+    if (assigneeIds.length) {
+      const { data: selectedProfiles, error: profilesError } = await supabase.from("profiles")
+        .select("id,status").in("id", assigneeIds);
+      const validIds = new Set((selectedProfiles ?? [])
+        .filter(person => person.status === "activo" || previousAssigneeIds.includes(String(person.id)))
+        .map(person => String(person.id)));
+      if (profilesError || assigneeIds.some(memberId => !validIds.has(memberId))) {
+        redirect(`/m/tareas/${id || "nuevo"}?error=responsables`);
+      }
+    }
+
+    row.owner_id = assigneeIds[0] ?? null;
+    if (!row.status) row.status = assigneeIds.length ? "Asignada" : "Pendiente";
+    if (!id && currentProfileId) row.created_by = currentProfileId;
+  }
+
   if (config.table === "requests" && !id) row.status = row.status ?? "Recibida";
   if (config.table === "inbox_items" && !id) {
     row.status = row.status ?? "Recibido";
@@ -95,11 +136,42 @@ export async function guardarRegistro(formData: FormData) {
   row.updated_at = new Date().toISOString();
 
   const query = supabase.from(config.table);
-  const { error } = id
-    ? await query.update(row).eq("id", id)
-    : await query.insert(row);
+  let savedId = id;
+  let saveError: { message: string } | null = null;
+  if (id) {
+    const result = await query.update(row).eq("id", id);
+    saveError = result.error;
+  } else if (isTask) {
+    const result = await query.insert(row).select("id").single();
+    saveError = result.error;
+    if (result.data?.id) savedId = String(result.data.id);
+  } else {
+    const result = await query.insert(row);
+    saveError = result.error;
+  }
 
-  if (error) redirect(`/m/${moduleKey}/${id || "nuevo"}?error=guardar`);
+  if (saveError || (isTask && !savedId)) redirect(`/m/${moduleKey}/${id || "nuevo"}?error=guardar`);
+
+  if (isTask && savedId) {
+    const assignmentRows = assigneeIds.map((profileId, index) => ({
+      task_id: savedId,
+      profile_id: profileId,
+      assignment_role: index === 0 ? "Responsable" : "Colaborador",
+      assigned_by: currentProfileId
+    }));
+    if (assignmentRows.length) {
+      const { error: assignmentError } = await supabase.from("task_assignments")
+        .upsert(assignmentRows, { onConflict: "task_id,profile_id" });
+      if (assignmentError) redirect(`/m/tareas/${savedId}?error=asignacion`);
+    }
+    const removedIds = previousAssigneeIds.filter(profileId => !assigneeIds.includes(profileId));
+    if (removedIds.length) {
+      const { error: removalError } = await supabase.from("task_assignments")
+        .delete().eq("task_id", savedId).in("profile_id", removedIds);
+      if (removalError) redirect(`/m/tareas/${savedId}?error=asignacion`);
+    }
+  }
+
   if (config.table === "events" && formData.get("_return_to") === "calendario") {
     const month = row.start_date?.slice(0, 7);
     redirect(`/calendario${month ? `?mes=${month}&guardado=evento` : "?guardado=evento"}`);
