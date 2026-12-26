@@ -9,6 +9,7 @@ import {
   Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Sun, Users, UserRound, X
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/modules";
+import { ParishLogo } from "@/components/parish-logo";
 
 const icons: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   home: Home, calendar: CalendarDays, check: CheckSquare, clapperboard: Clapperboard,
@@ -62,7 +63,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
     <div className="app-frame">
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
         <Link href="/" className="brand-lockup" onClick={() => setMobileOpen(false)}>
-          <span className="brand-mark"><span>P</span></span>
+          <ParishLogo size={37}/>
           <span className="brand-copy"><strong>PNSD</strong><small>MEDIA HUB</small></span>
         </Link>
         <div className="workspace-switch">
