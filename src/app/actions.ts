@@ -406,6 +406,7 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   const lastName=String(formData.get("last_name")??"").trim().slice(0,100);
   const birthDate=String(formData.get("birth_date")??"").trim();
   const avatarUrl=String(formData.get("avatar_url")??"").trim();
+  const emailValue=String(formData.get("email")??"").trim().toLowerCase();
   const pastoralId=String(formData.get("pastoral_id")??"").trim();
   const chapelId=String(formData.get("chapel_id")??"").trim();
   if(!/^[0-9a-f-]{36}$/i.test(profileId)||!firstName||!lastName)return {ok:false,message:"Completa el nombre y apellido."};
@@ -430,9 +431,12 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
     const {data}=await supabase.from("chapels").select("id").eq("id",chapelId).is("archived_at",null).maybeSingle();
     if(!data)return {ok:false,message:"La capilla seleccionada ya no está disponible."};
   }
-  const {error:profileError}=await supabase.from("profiles").update({
-    first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()
-  }).eq("id",profileId);
+  const profileUpdate:Record<string,unknown>={first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,updated_at:new Date().toISOString()};
+  if(canManage && formData.has("email")){
+    if(emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))return {ok:false,message:"Escribe un correo electrónico válido."};
+    profileUpdate.email=emailValue||null;
+  }
+  const {error:profileError}=await supabase.from("profiles").update(profileUpdate).eq("id",profileId);
   if(profileError)return {ok:false,message:"No se pudo guardar el nombre o la foto."};
   const {error:detailsError}=await supabase.from("profile_private_details").upsert({
     profile_id:profileId,birth_date:birthDate||null,age:birthDate?ageFromBirthDate(birthDate):null,updated_at:new Date().toISOString()
