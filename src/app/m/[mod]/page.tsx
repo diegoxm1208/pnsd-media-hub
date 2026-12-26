@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Instagram, Facebook, Music2, MessageCircle, Globe2, Youtube, FileText, Clock3, ExternalLink, PencilLine } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarDays, CircleDot, Plus, Search, Image, Users, Music2, MessageCircle, Globe2, Video, FileText, Clock3, ExternalLink, PencilLine } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { archivarRegistro } from "@/app/actions";
@@ -76,9 +76,9 @@ export default async function ModulePage({ params, searchParams }: Props) {
               }).format(new Date(String(row.scheduled_at))) : "Sin fecha programada";
               const publishedUrl = String(row.published_url ?? "");
               const notes = String(row.notes ?? "");
-              const platformIcons: Record<string, typeof Instagram> = {
-                Instagram, Facebook, TikTok: Music2, WhatsApp: MessageCircle,
-                "Sitio web": Globe2, YouTube
+              const platformIcons: Record<string, typeof Image> = {
+                Instagram: Image, Facebook: Users, TikTok: Music2, WhatsApp: MessageCircle,
+                "Sitio web": Globe2, YouTube: Video
               };
               const PlatformIcon = platformIcons[platform] ?? FileText;
               return (
