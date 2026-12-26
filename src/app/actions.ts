@@ -142,6 +142,59 @@ export async function cambiarEstadoIntegrante(formData: FormData) {
   redirect("/equipo?actualizado=1");
 }
 
+
+export async function crearSeccionLiturgica(formData: FormData) {
+  const supabase = await requirePermission("calendario.administrar");
+  const name = String(formData.get("section_name") ?? "").trim().slice(0, 90);
+  const description = String(formData.get("section_description") ?? "").trim().slice(0, 300);
+  const colorRaw = String(formData.get("color") ?? "#0b8a6a");
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : "#0b8a6a";
+  if (!name) redirect("/calendario?vista=liturgico&error=seccion");
+  const baseSlug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "seccion";
+  const slug = `${baseSlug}-${Date.now().toString(36)}`;
+  const { error } = await supabase.from("liturgical_sections").insert({
+    name, slug, rank_key: "personalizada", description: description || null,
+    color, sort_order: 200, is_system: false
+  });
+  if (error) redirect("/calendario?vista=liturgico&error=seccion");
+  redirect("/calendario?vista=liturgico&guardado=seccion");
+}
+
+export async function crearCelebracionLiturgica(formData: FormData) {
+  const supabase = await requirePermission("calendario.administrar");
+  const title = String(formData.get("title") ?? "").trim().slice(0, 180);
+  const date = String(formData.get("celebration_date") ?? "");
+  const sectionId = String(formData.get("section_id") ?? "");
+  const seasonId = String(formData.get("season_id") ?? "") || null;
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 1000);
+  const colorRaw = String(formData.get("liturgical_color") ?? "");
+  if (!title || !/^2026-(11|12)-\d{2}$|^2027-(0[1-9]|1[0-1])-\d{2}$/.test(date) || !sectionId) {
+    redirect("/calendario?vista=liturgico&error=celebracion");
+  }
+  const { data: section, error: sectionError } = await supabase.from("liturgical_sections")
+    .select("id,name,rank_key,color").eq("id", sectionId).maybeSingle();
+  if (sectionError || !section) redirect("/calendario?vista=liturgico&error=celebracion");
+  const { data: season, error: seasonError } = seasonId
+    ? await supabase.from("liturgical_seasons").select("id").eq("id", seasonId).eq("liturgical_year", "2026-2027").maybeSingle()
+    : { data: null, error: null };
+  if (seasonError || (seasonId && !season)) redirect("/calendario?vista=liturgico&error=celebracion");
+  const rankLabel: Record<string,string> = {
+    solemnidad: "Solemnidad", fiesta: "Fiesta", memoria_obligatoria: "Memoria obligatoria",
+    memoria_libre: "Memoria libre", conmemoracion: "Conmemoración", triduo: "Triduo Pascual",
+    domingo: "Domingo", dia_especial: "Día especial", feria: "Feria", personalizada: "Celebración parroquial"
+  };
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : section.color;
+  const { error } = await supabase.from("liturgical_celebrations").insert({
+    liturgical_year: "2026-2027", celebration_date: date, title, section_id: section.id,
+    season_id: season?.id ?? null, rank_label: rankLabel[section.rank_key] ?? "Celebración",
+    scope: "parroquia", liturgical_color: color, notes: notes || null,
+    verification_status: "pendiente_revision", is_custom: true
+  });
+  if (error) redirect("/calendario?vista=liturgico&error=celebracion");
+  redirect("/calendario?vista=liturgico&guardado=celebracion");
+}
+
 export async function marcarNotificacionLeida(formData: FormData) {
   const { supabase, user } = await currentUser();
   const id = String(formData.get("id") ?? "");
