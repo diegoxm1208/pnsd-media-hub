@@ -153,5 +153,6 @@ export const NAV_ITEMS = [
   { label: "Media Drop", href: "/media-drop", icon: "inbox", group: "COLABORACIÓN" },
   { label: "Biblioteca", href: "/m/biblioteca", icon: "library", group: "COLABORACIÓN" },
   { label: "Equipo", href: "/equipo", icon: "users", group: "ORGANIZACIÓN" },
+  { label: "Strikes", href: "/strikes", icon: "shield-alert", group: "ORGANIZACIÓN" },
   { label: "Centro de Control", href: "/admin", icon: "settings", group: "ORGANIZACIÓN" }
 ];
