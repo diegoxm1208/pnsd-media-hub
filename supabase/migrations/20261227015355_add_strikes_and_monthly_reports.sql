@@ -90,6 +90,12 @@ alter table public.monthly_strike_report_items enable row level security;
 alter table public.monthly_strike_report_views enable row level security;
 
 grant select, insert, update, delete on public.strikes to authenticated;
+revoke select on table public.strikes from authenticated;
+grant select (
+  id, subject_profile_id, subject_name_snapshot, category, severity,
+  title, description, expected_process, incident_at, platform, evidence_url,
+  status, resolution_notes, resolved_at, acknowledged_at, created_at, updated_at
+) on table public.strikes to authenticated;
 grant select on public.monthly_strike_reports to authenticated;
 grant select on public.monthly_strike_report_items to authenticated;
 grant select, insert on public.monthly_strike_report_views to authenticated;
