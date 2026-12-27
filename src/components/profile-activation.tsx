@@ -17,14 +17,21 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
  const [username,setUsername]=useState("");
  const [password,setPassword]=useState("");
  const [userId,setUserId]=useState<string|null>(null);
+ const [activeEmail,setActiveEmail]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState(accountConfirmed?"Cuenta lista. Ya puedes entrar.":"");
  const [error,setError]=useState("");
 
  useEffect(()=>{
   const sb=browserDb();
-  sb.auth.getUser().then(({data})=>setUserId(data.user?.id??null));
-  const {data}=sb.auth.onAuthStateChange((_e,s)=>setUserId(s?.user?.id??null));
+  sb.auth.getUser().then(({data})=>{
+   setUserId(data.user?.id??null);
+   setActiveEmail(data.user?.email??null);
+  });
+  const {data}=sb.auth.onAuthStateChange((_e,s)=>{
+   setUserId(s?.user?.id??null);
+   setActiveEmail(s?.user?.email??null);
+  });
   return()=>data.subscription.unsubscribe();
  },[]);
 
@@ -40,6 +47,14 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   setBusy(false);
   if(!result.ok){setError(result.message);return;}
   router.replace("/");router.refresh();
+ }
+
+ async function changeAccount(){
+  setBusy(true);setError("");
+  const {error:signOutError}=await browserDb().auth.signOut();
+  setBusy(false);
+  if(signOutError){setError("No pudimos cerrar la sesión actual. Inténtalo nuevamente.");return;}
+  setUserId(null);setActiveEmail(null);setUsername("");setPassword("");
  }
 
  async function account(event:FormEvent<HTMLFormElement>){
@@ -96,7 +111,13 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   {!filtered.length?<div className="activation-empty">No encontramos coincidencias. Prueba con otro nombre.</div>:null}</div>
   {selected?<section className="surface activation-account">
    <div className="surface-header"><div><h2>Este es mi perfil</h2><p>{selected.first_name} {selected.last_name}</p></div><button type="button" className="btn-secondary" onClick={()=>{setSelectedId("");setError("");setMessage("");}}><ArrowLeft size={13}/> Volver a buscar</button></div>
-   {userId?<div className="surface-body"><p className="muted">Ya tienes una sesión abierta. Vincula este perfil para entrar a tu espacio.</p><button type="button" className="btn-primary" disabled={busy} onClick={()=>linkExistingAccount(selected.id)}>{busy?"Entrando…":"Vincular y entrar"}</button></div>:
+   {userId?<div className="surface-body">
+    <p className="muted">Sesión abierta: <strong>{activeEmail?.split("@")[0]??"cuenta activa"}</strong>. Si esta no es tu cuenta, cámbiala antes de vincular el perfil.</p>
+    <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
+     <button type="button" className="btn-primary" disabled={busy} onClick={()=>linkExistingAccount(selected.id)}>{busy?"Entrando…":"Vincular y entrar"}</button>
+     <button type="button" className="btn-secondary" disabled={busy} onClick={changeAccount}>Usar otra cuenta</button>
+    </div>
+   </div>:
    <div className="surface-body">
     <div style={{display:"flex",gap:7,marginBottom:16}}><button type="button" className={mode==="crear"?"btn-primary":"btn-secondary"} onClick={()=>setMode("crear")}>Crear mi usuario</button><button type="button" className={mode==="entrar"?"btn-primary":"btn-secondary"} onClick={()=>setMode("entrar")}>Ya tengo usuario</button></div>
     <form onSubmit={account}>
