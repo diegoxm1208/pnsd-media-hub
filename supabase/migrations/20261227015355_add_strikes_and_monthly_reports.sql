@@ -348,6 +348,6 @@ grant usage on schema cron to postgres;
 grant all privileges on all tables in schema cron to postgres;
 select cron.schedule(
   'pnsd-monthly-strike-report',
-  '5 5 * * *',
+  '59 4 * * *',
   'select public.generate_monthly_strike_report()'
 );
