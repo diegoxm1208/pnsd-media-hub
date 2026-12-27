@@ -4,18 +4,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ComponentType } from "react";
 import {
-  Activity, Archive, Bell, CalendarDays, CheckSquare, ChevronDown, Clapperboard,
+  Activity, Archive, Bell, CalendarDays, CheckSquare, ChevronDown, Clapperboard, ShieldAlert,
   Command, FolderKanban, Home, Inbox, Library, LogOut, Menu, Moon, Package,
   Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Sun, Users, UserRound, X
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/modules";
 import { ParishLogo } from "@/components/parish-logo";
 import { browserDb } from "@/lib/supabase-browser";
+import { StrikePopupGate } from "@/components/strike-popup-gate";
 
 const icons: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   home: Home, calendar: CalendarDays, check: CheckSquare, clapperboard: Clapperboard,
   package: Package, megaphone: FolderKanban, send: Send, inbox: Inbox,
-  sparkles: Sparkles, library: Library, users: Users, settings: Settings2
+  sparkles: Sparkles, library: Library, users: Users, settings: Settings2, "shield-alert": ShieldAlert
 };
 
 export function AppShell({ children, userName, roleName, pendingRequests = 0 }: {
@@ -53,7 +54,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
 
   useEffect(() => {
     const supabase = browserDb();
-    const tables = ["profiles","profile_private_details","profile_link_requests","user_communities","user_role_assignments","pastorals","chapels","tasks","task_assignments","events","event_series","requests","productions","publications","campaigns","inbox_items","assets","deliverables","deliverable_links","liturgical_celebrations","liturgical_sections","liturgical_seasons","reviews","production_templates","production_template_items","media_drop_links","notifications"];
+    const tables = ["profiles","profile_private_details","profile_link_requests","user_communities","user_role_assignments","pastorals","chapels","tasks","task_assignments","events","event_series","requests","productions","publications","campaigns","inbox_items","assets","deliverables","deliverable_links","liturgical_celebrations","liturgical_sections","liturgical_seasons","reviews","production_templates","production_template_items","media_drop_links","notifications","strikes","monthly_strike_reports"];
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
@@ -139,6 +140,7 @@ export function AppShell({ children, userName, roleName, pendingRequests = 0 }: 
             <span className="topbar-avatar">{userName.trim().split(/\s+/).map(p => p[0]).slice(0,2).join("").toUpperCase()}</span>
           </div>
         </header>
+        <StrikePopupGate pathname={pathname}/>
         <main className="page-content">{children}</main>
         <footer className="app-footer"><span>© {new Date().getFullYear()} PNSD Media Hub</span><span>Hecho para servir mejor · America/Panama</span></footer>
       </div>
