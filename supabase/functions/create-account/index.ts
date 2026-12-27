@@ -58,34 +58,23 @@ Deno.serve(async (req: Request) => {
     const { error: attemptError } = await admin.from("account_registration_attempts").insert({ ip_hash: ipHash });
     if (attemptError) return response(500, { error: "No pudimos validar el registro." });
 
-    const [{ data: profile, error: profileError }, { data: usedProfile }, { data: profileRoles, error: profileRolesError }, { data: superAdminRole, error: superAdminRoleError }] = await Promise.all([
+    const [{ data: profile, error: profileError }, { data: usedProfile }] = await Promise.all([
       admin.from("profiles").select("id,status,user_id,username,email,activation_code_hash,activation_code_expires_at").eq("id", profileId).maybeSingle(),
       admin.from("profiles").select("id").ilike("username", username).maybeSingle(),
-      admin.from("user_role_assignments").select("role_id").eq("profile_id", profileId),
-      admin.from("roles").select("id").eq("name", "Superadministrador").limit(1).maybeSingle(),
     ]);
 
     if (profileError || !profile || !["invitado", "activo", "inactivo"].includes(profile.status)) {
       return response(409, { error: "Este perfil no está disponible. Comprueba que seleccionaste tu nombre." });
     }
 
-    if (profileRolesError || superAdminRoleError) {
-      return response(500, { error: "No pudimos verificar los permisos del perfil." });
-    }
-
-    const assignedRoles = profileRoles ?? [];
-    const hasAnyRole = assignedRoles.length > 0;
-    const hasSuperAdminRole = Boolean(
-      superAdminRole?.id && assignedRoles.some(role => role.role_id === superAdminRole.id)
-    );
-
-    // Identify this one protected profile by its immutable profile ID, then
-    // independently verify its username and Superadministrador assignment.
+    // This protected recovery path is selected only by the immutable profile ID.
+    // It deliberately does not query or mutate role tables: those tables are
+    // protected by RLS, and account recovery must preserve existing assignments.
     const isAdminReset = profile.id === "d2b954de-d6d4-4662-9229-94b4ce979d40";
 
     if (isAdminReset) {
-      if (profile.username !== "admin" || !hasSuperAdminRole) {
-        return response(403, { error: "No pudimos confirmar que este perfil conserve el rol Superadministrador. No se modificó ninguna cuenta." });
+      if (profile.username !== "admin") {
+        return response(403, { error: "El perfil administrativo no coincide. No se modificó ninguna cuenta." });
       }
       if (username !== "admin" || !/^\d{12}$/.test(activationCode)) {
         return response(403, { error: "Para recuperar el perfil administrador necesitas el código especial de un solo uso." });
@@ -161,7 +150,12 @@ Deno.serve(async (req: Request) => {
     if (profile.user_id || profile.username) {
       return response(409, { error: "Este perfil ya tiene una cuenta o no está disponible. Comprueba que seleccionaste tu nombre." });
     }
-    if (hasAnyRole) {
+    const { data: existingRole, error: existingRoleError } = await admin.from("user_role_assignments")
+      .select("profile_id").eq("profile_id", profileId).limit(1).maybeSingle();
+    if (existingRoleError) {
+      return response(500, { error: "No pudimos verificar las asignaciones de este perfil." });
+    }
+    if (existingRole) {
       return response(403, { error: "Este perfil tiene permisos asignados y debe ser vinculado por administración." });
     }
     if (usedProfile) return response(409, { error: "Ese nombre de usuario ya está ocupado. Prueba con otro." });
