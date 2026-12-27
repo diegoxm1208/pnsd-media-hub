@@ -31,7 +31,7 @@ No coloques claves `service_role`, tokens de WhatsApp ni credenciales privadas e
 
 ## Despliegue
 
-El proyecto Vercel utiliza `src` como Root Directory y Node.js 22. Los despliegues se construyen desde la rama `main`.
+El proyecto Vercel utiliza `src` como Root Directory y Node.js 22. La rama de producción es `main`. Cuando la integración de GitHub está activa y `main` está seleccionada como Production Branch, cada nuevo commit enviado a esa rama inicia un despliegue de producción automáticamente. Para una conexión nueva, verifica también las variables de entorno de Supabase antes de dar el despliegue por válido.
 
 ## Módulos incluidos
 
