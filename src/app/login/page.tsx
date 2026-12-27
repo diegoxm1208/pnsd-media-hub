@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: {
             <div className="form-field" style={{marginTop:14}}><label htmlFor="password">Contraseña</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" placeholder="Tu contraseña" required /></div>
             <button className="btn-primary" type="submit" style={{marginTop:22}}>Entrar al Media Hub <span aria-hidden>→</span></button>
           </form>
-          <p className="login-help" style={{marginTop:13}}>¿Olvidaste tu contraseña? Solicita al administrador del Equipo de Medios que la restablezca.</p>
+          <p className="login-help" style={{marginTop:13}}>¿Olvidaste tu contraseña? <Link href="/recuperar-acceso" style={{color:"var(--accent)",fontWeight:700}}>Recupérala aquí.</Link></p>
           <Link href="/activar" className="btn-secondary" style={{width:"100%",justifyContent:"center",marginTop:12}}>Buscar mi perfil</Link>
           <div className="login-help">¿Necesitas acceso? Solicítalo al administrador del Equipo de Medios.<br/>Tu cuenta y permisos son gestionados de forma segura.</div>
         </div>
