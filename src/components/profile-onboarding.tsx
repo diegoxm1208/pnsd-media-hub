@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ProfileEditor } from "@/components/profile-editor";
 
@@ -32,8 +32,27 @@ export function ProfileOnboarding({
   chapels: Choice[];
   roleName: string;
 }) {
-  const [open, setOpen] = useState(true);
-  if (!open) return null;
+  const [open, setOpen] = useState<boolean | null>(null);
+  const dismissalKey = `pnsd-profile-onboarding-dismissed:${profile.id}`;
+
+  useEffect(() => {
+    try {
+      setOpen(window.sessionStorage.getItem(dismissalKey) !== "1");
+    } catch {
+      setOpen(true);
+    }
+  }, [dismissalKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  if (open !== true) return null;
 
   return (
     <div className="profile-onboarding-overlay" role="presentation">
@@ -48,7 +67,12 @@ export function ProfileOnboarding({
           className="profile-onboarding-close"
           aria-label="Completar perfil más tarde"
           title="Completar más tarde"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            try {
+              window.sessionStorage.setItem(dismissalKey, "1");
+            } catch {}
+            setOpen(false);
+          }}
         >
           <X size={18} />
         </button>
