@@ -487,3 +487,137 @@ export async function archivarOpcionComunidad(formData: FormData) {
   revalidatePath("/admin/catalogos"); revalidatePath("/mi-perfil"); revalidatePath("/activar");
   redirect("/admin/catalogos?archivado=1");
 }
+
+
+const STRIKE_CATEGORIES = [
+  "Publicación sin autorización",
+  "Aprobación no comunicada al equipo",
+  "Uso de canales no oficiales",
+  "Incumplimiento del flujo de aprobación",
+  "Difusión de material sin aprobación",
+  "Omisión de comunicación interna",
+  "Uso inadecuado de marca o identidad",
+  "Otro"
+] as const;
+
+const STRIKE_SEVERITIES = ["Leve", "Moderada", "Grave"] as const;
+const STRIKE_STATUSES = ["Abierto", "En revisión", "Atendido", "Cerrado", "Anulado"] as const;
+const STRIKE_PLATFORMS = ["Instagram", "Facebook", "TikTok", "WhatsApp", "YouTube", "Sitio web", "Otro", "No aplica"] as const;
+
+function safeHttpUrl(value: string): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function crearStrike(formData: FormData) {
+  const supabase = await requirePermission("strikes.administrar");
+  const mode = String(formData.get("subject_mode") ?? "profile");
+  const profileId = String(formData.get("subject_profile_id") ?? "").trim();
+  const manualName = String(formData.get("manual_name") ?? "").trim().slice(0, 180);
+  let subjectName = "";
+  let subjectProfileId: string | null = null;
+
+  if (mode === "profile") {
+    if (!/^[0-9a-f-]{36}$/i.test(profileId)) redirect("/strikes?error=persona");
+    const { data: profile, error } = await supabase.from("profiles")
+      .select("id,first_name,last_name").eq("id", profileId).maybeSingle();
+    if (error || !profile) redirect("/strikes?error=persona");
+    subjectProfileId = profile.id;
+    subjectName = [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim();
+  } else if (mode === "manual") {
+    subjectName = manualName;
+    if (!subjectName) redirect("/strikes?error=persona");
+  } else {
+    redirect("/strikes?error=persona");
+  }
+
+  const category = String(formData.get("category") ?? "");
+  const severity = String(formData.get("severity") ?? "Moderada");
+  const status = "Abierto";
+  const title = String(formData.get("title") ?? "").trim().slice(0, 180);
+  const description = String(formData.get("description") ?? "").trim().slice(0, 5000);
+  const expectedProcess = String(formData.get("expected_process") ?? "").trim().slice(0, 3000);
+  const incidentLocal = String(formData.get("incident_at") ?? "").trim();
+  const platform = String(formData.get("platform") ?? "");
+  const evidenceRaw = String(formData.get("evidence_url") ?? "").trim();
+  const evidenceUrl = safeHttpUrl(evidenceRaw);
+
+  if (!title || !description || !(STRIKE_CATEGORIES as readonly string[]).includes(category) ||
+      !(STRIKE_SEVERITIES as readonly string[]).includes(severity) ||
+      !(STRIKE_PLATFORMS as readonly string[]).includes(platform)) {
+    redirect("/strikes?error=campos");
+  }
+  if (evidenceRaw && !evidenceUrl) redirect("/strikes?error=evidencia");
+
+  let incidentAt = new Date();
+  if (incidentLocal) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(incidentLocal)) redirect("/strikes?error=fecha");
+    incidentAt = new Date(`${incidentLocal}:00-05:00`);
+    if (Number.isNaN(incidentAt.getTime())) redirect("/strikes?error=fecha");
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  let createdBy: string | null = null;
+  if (user) {
+    const { data: actor } = await supabase.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+    createdBy = actor?.id ?? null;
+  }
+
+  const { error } = await supabase.from("strikes").insert({
+    subject_profile_id: subjectProfileId,
+    manual_name: subjectProfileId ? null : subjectName,
+    subject_name_snapshot: subjectName,
+    category,
+    severity,
+    title,
+    description,
+    expected_process: expectedProcess || null,
+    incident_at: incidentAt.toISOString(),
+    platform: platform === "No aplica" ? null : platform,
+    evidence_url: evidenceUrl,
+    status,
+    created_by: createdBy
+  });
+
+  if (error) redirect("/strikes?error=guardar");
+  revalidatePath("/strikes");
+  revalidatePath("/");
+  redirect("/strikes?guardado=1");
+}
+
+export async function actualizarStrike(formData: FormData) {
+  const supabase = await requirePermission("strikes.administrar");
+  const id = String(formData.get("strike_id") ?? "").trim();
+  const status = String(formData.get("status") ?? "");
+  const resolutionNotes = String(formData.get("resolution_notes") ?? "").trim().slice(0, 3000);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !(STRIKE_STATUSES as readonly string[]).includes(status)) {
+    redirect("/strikes?error=actualizar");
+  }
+  const resolvedAt = ["Atendido", "Cerrado"].includes(status) ? new Date().toISOString() : null;
+  const { error } = await supabase.from("strikes").update({
+    status,
+    resolution_notes: resolutionNotes || null,
+    resolved_at: resolvedAt,
+    updated_at: new Date().toISOString()
+  }).eq("id", id);
+  if (error) redirect("/strikes?error=actualizar");
+  revalidatePath("/strikes");
+  revalidatePath("/");
+  redirect("/strikes?actualizado=1");
+}
+
+export async function eliminarStrike(formData: FormData) {
+  const supabase = await requirePermission("strikes.eliminar");
+  const id = String(formData.get("strike_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/strikes?error=eliminar");
+  const { error } = await supabase.from("strikes").delete().eq("id", id);
+  if (error) redirect("/strikes?error=eliminar");
+  revalidatePath("/strikes");
+  revalidatePath("/");
+  redirect("/strikes?eliminado=1");
+}
