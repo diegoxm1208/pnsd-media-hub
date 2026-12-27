@@ -16,6 +16,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
  const [mode,setMode]=useState<"crear"|"entrar">("crear");
  const [username,setUsername]=useState("");
  const [password,setPassword]=useState("");
+ const [activationCode,setActivationCode]=useState("");
  const [userId,setUserId]=useState<string|null>(null);
  const [activeEmail,setActiveEmail]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
@@ -71,7 +72,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   const internalEmail=normalizedUsername+"@accounts.pnsd.invalid";
 
   if(mode==="crear"){
-   const {data:created,error:createError}=await sb.functions.invoke("create-account",{body:{profile_id:selected.id,username:normalizedUsername,password}});
+   const {data:created,error:createError}=await sb.functions.invoke("create-account",{body:{profile_id:selected.id,username:normalizedUsername,password,activation_code:activationCode.trim()}});
    if(createError||created?.error){
     let reason=created?.error??"";
     const context=(createError as unknown as {context?:Response}|null)?.context;
@@ -85,7 +86,8 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
     setError(reason||createError?.message||"No se pudo crear la cuenta. Inténtalo nuevamente.");
     return;
    }
-   const {data,error:signInError}=await sb.auth.signInWithPassword({email:internalEmail,password});
+   const signInEmail=typeof created?.email==="string"&&created.email.includes("@")?created.email:internalEmail;
+   const {data,error:signInError}=await sb.auth.signInWithPassword({email:signInEmail,password});
    setBusy(false);
    if(signInError){
     setMessage("Tu cuenta y perfil ya quedaron vinculados. Entra desde el inicio con tu usuario y contraseña.");
@@ -133,6 +135,7 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
     <form onSubmit={account}>
      <div className="form-field"><label htmlFor="activation-username">Usuario</label><input id="activation-username" className="input" type="text" required minLength={3} maxLength={24} value={username} onChange={e=>setUsername(e.target.value.toLowerCase())} autoComplete="username" placeholder="Ej. juan.perez"/></div>
      <div className="form-field" style={{marginTop:12}}><label htmlFor="activation-pass">Contraseña</label><input id="activation-pass" className="input" type="password" required minLength={10} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="crear"?"new-password":"current-password"}/><small className="muted">Mínimo 10 caracteres.</small></div>
+     {mode==="crear"?<div className="form-field" style={{marginTop:12}}><label htmlFor="activation-code">Código especial de recuperación</label><input id="activation-code" className="input" type="text" inputMode="numeric" maxLength={12} autoComplete="off" value={activationCode} onChange={e=>setActivationCode(e.target.value.replace(/\\D/g,"").slice(0,12))} placeholder="Solo si te entregaron uno"/><small className="muted">Este código solo se usa para volver a crear una cuenta con permisos administrativos. Para otros perfiles, déjalo vacío.</small></div>:null}
      <button className="btn-primary" type="submit" disabled={busy} style={{marginTop:18}}>{busy?"Entrando…":mode==="crear"?"Crear cuenta y entrar":"Entrar y vincular perfil"}</button>
     </form>
    </div>}
