@@ -22,11 +22,20 @@ export default async function OfficialStrikeReportPage({params}:{params:Promise<
   if(!canReport) notFound();
 
   const reportMonth=month+"-01";
-  const [{data:report,error},{data:items,itemError}] = await Promise.all([
+  const [{data:report,error},{data:items,error:itemsError}] = await Promise.all([
     supabase.from("monthly_strike_reports").select("*").eq("report_month",reportMonth).maybeSingle(),
     supabase.from("monthly_strike_report_items").select("id,subject_name,category,severity,title,description,expected_process,incident_at,platform,evidence_url,status,resolution_notes,sort_order").eq("report_month",reportMonth).order("sort_order")
   ]);
-  if(error||!report||itemError) notFound();
+  if(error||!report||itemsError) notFound();
+
+  const summary=(report.summary??{}) as {
+    by_category?:Record<string,number>;
+    by_severity?:Record<string,number>;
+    by_status?:Record<string,number>;
+  };
+  const categoryCounts=Object.entries(summary.by_category??{}).sort((a,b)=>b[1]-a[1]);
+  const severityCounts=Object.entries(summary.by_severity??{}).sort((a,b)=>b[1]-a[1]);
+  const statusCounts=Object.entries(summary.by_status??{}).sort((a,b)=>b[1]-a[1]);
 
   return <>
     <PageHeading
@@ -54,8 +63,8 @@ export default async function OfficialStrikeReportPage({params}:{params:Promise<
       {report.no_incidents?(
         <section className="strike-official-no-cases">
           <ShieldCheck size={28}/>
-          <h2>Sin incidencias registradas</h2>
-          <p>Durante el período comprendido entre el {dateLabel(report.report_month)} y el {dateLabel(report.period_end)} no se registraron strikes formales en el sistema del Grupo de Medios.</p>
+          <h2>{report.annulled_cases>0?"Sin strikes vigentes":"Sin incidencias registradas"}</h2>
+          <p>{report.annulled_cases>0?(`Durante el período comprendido entre el ${dateLabel(report.report_month)} y el ${dateLabel(report.period_end)} se registraron ${report.annulled_cases} caso(s), pero todos fueron anulados y no se contabilizan como strikes vigentes.`):(`Durante el período comprendido entre el ${dateLabel(report.report_month)} y el ${dateLabel(report.period_end)} no se registraron strikes formales en el sistema del Grupo de Medios.`)}</p>
         </section>
       ):(
         <section className="strike-official-cases">
@@ -79,6 +88,9 @@ export default async function OfficialStrikeReportPage({params}:{params:Promise<
         <p>Este informe refleja los registros consolidados en PNSD Media Hub para el período señalado. Los casos anulados se excluyen del total de strikes vigentes.</p>
         {report.annulled_cases>0?<p>Durante el período también se anularon {report.annulled_cases} registro(s), los cuales no se contabilizan como incidencias vigentes.</p>:null}
         {report.manual_entries>0?<p>{report.manual_entries} registro(s) corresponden a nombres introducidos manualmente porque no estaban vinculados a un perfil del directorio.</p>:null}
+        {categoryCounts.length>0?<><h2>Distribución por motivo</h2>{categoryCounts.map(([name,count])=><p key={name}>{name}: <strong>{count}</strong></p>)}</>:null}
+        {severityCounts.length>0?<><h2>Distribución por nivel de impacto</h2>{severityCounts.map(([name,count])=><p key={name}>{name}: <strong>{count}</strong></p>)}</>:null}
+        {statusCounts.length>0?<><h2>Distribución por estado</h2>{statusCounts.map(([name,count])=><p key={name}>{name}: <strong>{count}</strong></p>)}</>:null}
       </section>
 
       <footer className="strike-official-footer">
