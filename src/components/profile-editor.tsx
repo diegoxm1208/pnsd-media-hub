@@ -52,7 +52,7 @@ export function ProfileEditor({profile,birthDate,pastoralIds=[],chapelId,pastora
   const result=await actualizarPerfil(data);setBusy(false);if(!result.ok){setError(result.message);return;}setMessage(result.message);setPhoto(null);router.refresh();
  }
  return <form ref={formRef} onSubmit={submit} className="surface profile-editor profile-wizard">
-  <input type="hidden" name="profile_id" value={profile.id}/><input type="hidden" name="avatar_url" value={preview}/>
+  <input type="hidden" name="profile_id" value={profile.id}/><input type="hidden" name="avatar_url" value={preview}/>{!adminMode?<input type="hidden" name="complete_setup" value="true"/>:null}
   <div className="surface-header"><div><h2>{adminMode?"Editar integrante":"Configura tu perfil"}</h2><p>{adminMode?"Actualiza los datos personales y comunidad.":"Un perfil completo ayuda al equipo a organizarse mejor."}</p></div>{adminMode?<span className="badge badge-info">Administración</span>:<span className="badge badge-success">Tu perfil</span>}</div>
   <div className="surface-body">
    {message?<div className="toast-success">{message}</div>:null}{error?<div className="toast-error">{error}</div>:null}
