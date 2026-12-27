@@ -13,7 +13,7 @@ Aplicación web en español para centralizar actividades, planificación, produc
 
 ## Desarrollo local
 
-La aplicación Next.js está dentro de `src/`.
+La aplicación Next.js está dentro de `src/`. En Vercel, configura `src` como Root Directory para que el proyecto compile desde la carpeta correcta.
 
 ```bash
 cd src
