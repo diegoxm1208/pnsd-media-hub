@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FolderOpen, Inbox, Sparkles, Users } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
+import { ProfileOnboarding } from "@/components/profile-onboarding";
 import { db } from "@/lib/supabase";
 
 function dayLabel(value?: string | null) {
@@ -24,9 +25,41 @@ function Stat({ label, value, note, icon: Icon, tone }: {
 export default async function HomePage() {
   const supabase = await db();
   const { data: { user } } = await supabase.auth.getUser();
+  let onboardingData: {
+    profile: { id: string; first_name: string; last_name: string; avatar_url: string | null; user_id: string | null; username: string | null; specialties: string[] | null };
+    birthDate: string;
+    pastoralIds: string[];
+    chapelId: string;
+    pastorals: { id: string; name: string }[];
+    chapels: { id: string; name: string }[];
+    roleName: string;
+  } | null = null;
+
   if (user) {
-    const { data: linkedProfile } = await supabase.from("profiles").select("id").eq("user_id", user.id).maybeSingle();
+    const { data: linkedProfile } = await supabase.from("profiles")
+      .select("id,first_name,last_name,avatar_url,user_id,username,specialties,onboarding_completed_at")
+      .eq("user_id", user.id).maybeSingle();
     if (!linkedProfile) redirect("/activar");
+
+    if (!linkedProfile.onboarding_completed_at) {
+      const [{ data: details }, { data: communities }, { data: pastorals }, { data: chapels }, { data: assignment }] = await Promise.all([
+        supabase.from("profile_private_details").select("birth_date").eq("profile_id", linkedProfile.id).maybeSingle(),
+        supabase.from("user_communities").select("pastoral_id,chapel_id").eq("profile_id", linkedProfile.id),
+        supabase.from("pastorals").select("id,name").is("archived_at", null).order("name"),
+        supabase.from("chapels").select("id,name").is("archived_at", null).order("name"),
+        supabase.from("user_role_assignments").select("roles(name)").eq("profile_id", linkedProfile.id).limit(1).maybeSingle()
+      ]);
+      const role = (assignment?.roles as unknown as { name?: string } | null)?.name ?? "Integrante";
+      onboardingData = {
+        profile: linkedProfile,
+        birthDate: details?.birth_date ?? "",
+        pastoralIds: (communities ?? []).map(item => item.pastoral_id).filter((id): id is string => Boolean(id)),
+        chapelId: (communities ?? []).find(item => item.chapel_id)?.chapel_id ?? "",
+        pastorals: pastorals ?? [],
+        chapels: chapels ?? [],
+        roleName: role
+      };
+    }
   }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Panama", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const greetingHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Panama", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
@@ -45,6 +78,7 @@ export default async function HomePage() {
 
   return (
     <>
+      {onboardingData ? <ProfileOnboarding {...onboardingData} /> : null}
       <PageHeading eyebrow="VISTA GENERAL" title="Inicio" description="Una visión clara de lo que necesita atención en el equipo de medios."
         action={<Link href="/m/eventos/nuevo" className="btn-primary"><CalendarDays size={14} /> Nuevo evento</Link>} />
       <section className="hero-panel">
