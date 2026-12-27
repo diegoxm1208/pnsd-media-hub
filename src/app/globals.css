@@ -802,3 +802,112 @@ html {
     font-size: 16px !important;
   }
 }
+
+
+/* First-entry profile wizard: centered modal while preserving the Mi perfil editor. */
+.profile-onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(3, 13, 25, .76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow-y: auto;
+}
+.profile-onboarding-dialog {
+  position: relative;
+  width: min(900px, 100%);
+  max-height: min(94vh, 980px);
+  max-height: min(94dvh, 980px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(135, 189, 221, .22);
+  border-radius: 18px;
+  padding: 24px;
+  background: var(--bg);
+  box-shadow: 0 28px 100px rgba(0, 0, 0, .48);
+  animation: profileOnboardingIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes profileOnboardingIn {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.profile-onboarding-intro {
+  padding: 2px 44px 18px 2px;
+}
+.profile-onboarding-intro > span {
+  color: #38c2e8;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+.profile-onboarding-intro h2 {
+  margin: 7px 0 6px;
+  color: var(--text);
+  font: 800 clamp(22px, 3.5vw, 29px)/1.15 Manrope, sans-serif;
+  letter-spacing: -.04em;
+}
+.profile-onboarding-intro p {
+  max-width: 660px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.profile-onboarding-close {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+.profile-onboarding-close:hover {
+  color: var(--text);
+  border-color: var(--cyan);
+}
+.profile-onboarding-dialog > .profile-editor {
+  width: 100%;
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  .profile-onboarding-overlay {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .profile-onboarding-dialog {
+    width: 100%;
+    max-height: 94dvh;
+    padding: 16px 12px;
+    border-radius: 14px;
+  }
+  .profile-onboarding-intro {
+    padding: 3px 38px 14px 2px;
+  }
+  .profile-onboarding-close {
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+  }
+  .profile-onboarding-dialog .surface-header {
+    padding: 13px 12px;
+  }
+  .profile-onboarding-dialog .surface-body {
+    padding: 13px 12px;
+  }
+  .profile-onboarding-dialog .profile-wizard-card {
+    min-height: 0;
+    padding: 15px 12px;
+  }
+}
