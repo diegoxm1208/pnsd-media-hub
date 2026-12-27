@@ -25,6 +25,21 @@ async function requirePermission(permission: string) {
   return supabase;
 }
 
+export async function solicitarRecuperacion(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    redirect("/recuperar-acceso?error=datos");
+  }
+
+  const supabase = await db();
+  const redirectTo = "https://pnsd-tutu.vercel.app/auth/confirm?next=%2Frestablecer-contrasena";
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) redirect("/recuperar-acceso?error=envio");
+
+  // Avoid revealing whether an email is registered in the authentication system.
+  redirect("/recuperar-acceso?sent=1");
+}
+
 export async function iniciarSesion(formData: FormData) {
   const identifier = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
