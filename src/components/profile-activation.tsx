@@ -73,7 +73,17 @@ export function ProfileActivation({profiles,initialProfileId,accountConfirmed,lo
   if(mode==="crear"){
    const {data:created,error:createError}=await sb.functions.invoke("create-account",{body:{profile_id:selected.id,username:normalizedUsername,password}});
    if(createError||created?.error){
-    setBusy(false);setError(created?.error??"No se pudo crear la cuenta. Inténtalo nuevamente.");return;
+    let reason=created?.error??"";
+    const context=(createError as unknown as {context?:Response}|null)?.context;
+    if(!reason&&context&&typeof context.clone==="function"){
+     try{
+      const payload=await context.clone().json() as {error?:string;message?:string};
+      reason=payload.error??payload.message??"";
+     }catch{}
+    }
+    setBusy(false);
+    setError(reason||createError?.message||"No se pudo crear la cuenta. Inténtalo nuevamente.");
+    return;
    }
    const {data,error:signInError}=await sb.auth.signInWithPassword({email:internalEmail,password});
    setBusy(false);
