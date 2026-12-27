@@ -729,3 +729,33 @@ kbd { font-family: inherit; font-size: 9px; font-weight: 600; padding: 2px 5px; 
 .profile-role-display small{color:var(--muted);font-size:10px}
 .profile-wizard-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
 @media(max-width:640px){.profile-wizard-card{padding:16px}.profile-wizard-photo{align-items:flex-start}.profile-photo-preview{width:112px;height:112px}.profile-choice-grid{grid-template-columns:1fr}}
+
+
+/* Completed days in the parish calendar */
+.calendar-day-card { position:relative; }
+.calendar-day-completed {
+  opacity:.58;
+  filter:saturate(.58);
+  background:color-mix(in srgb,var(--panel-2) 78%,transparent);
+}
+.calendar-day-completed .calendar-day-number {
+  text-decoration:line-through;
+  text-decoration-thickness:1px;
+  text-decoration-color:var(--muted);
+}
+.calendar-day-completed .calendar-day-events,
+.calendar-day-completed .calendar-more-events { opacity:.78; }
+.calendar-day-completed-mark {
+  position:absolute;
+  top:8px;
+  right:8px;
+  display:grid;
+  place-items:center;
+  width:19px;
+  height:19px;
+  border:1px solid var(--line);
+  border-radius:50%;
+  background:var(--panel-3);
+  color:var(--muted);
+}
+.calendar-day-completed .calendar-day-count { display:none; }
