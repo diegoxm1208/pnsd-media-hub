@@ -43,10 +43,10 @@ export async function solicitarRecuperacion(formData: FormData) {
 
 export async function verificarCodigoRecuperacion(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const token = String(formData.get("token") ?? "").trim().replace(/\\s/g, "");
+  const token = String(formData.get("token") ?? "").trim().replace(/\s/g, "");
   const at = email.indexOf("@");
   const dot = email.lastIndexOf(".");
-  if (at < 1 || dot < at + 2 || dot === email.length - 1 || email.includes(" ") || !/^\\d{6}$/.test(token)) {
+  if (at < 1 || dot < at + 2 || dot === email.length - 1 || email.includes(" ") || !/^\d{6}$/.test(token)) {
     redirect("/recuperar-acceso?sent=1&error=codigo");
   }
 
