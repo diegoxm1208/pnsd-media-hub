@@ -413,7 +413,7 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
   const allowedSpecialties=["Fotógrafo","Diseño gráfico","Coordinación de medios","Contenido","Escritor o guionista","Videógrafo"];
   const specialties=Array.from(new Set(formData.getAll("specialties").map(v=>String(v).trim()).filter(v=>allowedSpecialties.includes(v))));
   if(!/^[0-9a-f-]{36}$/i.test(profileId)||!firstName||!lastName)return {ok:false,message:"Completa el nombre y apellido."};
-  const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id,avatar_url").eq("id",profileId).maybeSingle();
+  const {data:target,error:targetError}=await supabase.from("profiles").select("id,user_id,avatar_url,onboarding_completed_at").eq("id",profileId).maybeSingle();
   if(targetError||!target)return {ok:false,message:"No encontramos ese perfil."};
   const isOwner=target.user_id===user.id;
   const {data:canManage}=await supabase.rpc("has_perm",{p:"equipo.administrar"});
@@ -437,6 +437,10 @@ export async function actualizarPerfil(formData: FormData): Promise<{ok:boolean;
     if(!data)return {ok:false,message:"La capilla seleccionada ya no está disponible."};
   }
   const profileUpdate:Record<string,unknown>={first_name:firstName,last_name:lastName,avatar_url:avatarUrl||null,specialties,updated_at:new Date().toISOString()};
+  if(formData.get("complete_setup")==="true"){
+    if(!isOwner)return {ok:false,message:"Solo puedes completar la configuración de tu propio perfil."};
+    profileUpdate.onboarding_completed_at=target.onboarding_completed_at??new Date().toISOString();
+  }
   if(canManage && formData.has("email")){
     if(target.user_id)return {ok:false,message:"Esta cuenta ya está vinculada. Su correo de acceso debe cambiarse mediante el proceso seguro de autenticación."};
     if(emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))return {ok:false,message:"Escribe un correo electrónico válido."};
