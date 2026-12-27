@@ -47,13 +47,23 @@ export function StrikePopupGate({pathname}:{pathname:string}) {
 
   useEffect(()=>{
     let alive = true;
+    let loadSequence = 0;
+    const sb = browserDb();
+
     async function load() {
-      const sb = browserDb();
+      const sequence = ++loadSequence;
       const {data:{user}} = await sb.auth.getUser();
-      if(!alive || !user) return;
+      if(!alive || sequence!==loadSequence) return;
+      if(!user) {
+        setUserId(null);
+        setStrikes([]);
+        setReport(null);
+        return;
+      }
       setUserId(user.id);
 
       const {data:profile} = await sb.from("profiles").select("id").eq("user_id",user.id).maybeSingle();
+      if(!alive || sequence!==loadSequence) return;
       if(profile?.id) {
         const {data:pending} = await sb.from("strikes")
           .select("id,subject_name_snapshot,category,severity,title,description,expected_process,incident_at,platform,evidence_url,status")
@@ -62,7 +72,9 @@ export function StrikePopupGate({pathname}:{pathname:string}) {
           .neq("status","Anulado")
           .order("incident_at",{ascending:true})
           .limit(20);
-        if(alive) setStrikes((pending??[]) as PendingStrike[]);
+        if(alive && sequence===loadSequence) setStrikes((pending??[]) as PendingStrike[]);
+      } else {
+        setStrikes([]);
       }
 
       const {data:reports} = await sb.from("monthly_strike_reports")
@@ -70,14 +82,37 @@ export function StrikePopupGate({pathname}:{pathname:string}) {
         .order("report_month",{ascending:false}).limit(12);
       const {data:views} = await sb.from("monthly_strike_report_views")
         .select("report_month").eq("user_id",user.id);
-      if(alive) {
+      if(alive && sequence===loadSequence) {
         const seen = new Set((views??[]).map(item=>item.report_month));
         const unseen = (reports??[]).find(item=>!seen.has(item.report_month));
         setReport((unseen??null) as MonthlyReport|null);
       }
     }
-    if(!["/login","/activar","/recuperar-acceso","/restablecer-contrasena"].some(path=>pathname===path)) void load();
-    return ()=>{alive=false;};
+
+    const excluded = ["/login","/activar","/recuperar-acceso","/restablecer-contrasena"];
+    const enabled = !excluded.some(path=>pathname===path);
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    const refresh = () => { if(alive) void load(); };
+    const onVisibility = () => {
+      if(document.visibilityState==="visible") refresh();
+    };
+
+    if(enabled) {
+      void load();
+      channel = sb.channel("strike-popup-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"strikes"},refresh)
+        .on("postgres_changes",{event:"*",schema:"public",table:"monthly_strike_reports"},refresh)
+        .subscribe();
+      window.addEventListener("focus",refresh);
+      document.addEventListener("visibilitychange",onVisibility);
+    }
+
+    return ()=>{
+      alive=false;
+      window.removeEventListener("focus",refresh);
+      document.removeEventListener("visibilitychange",onVisibility);
+      if(channel) void sb.removeChannel(channel);
+    };
   },[pathname]);
 
   async function acknowledgeStrike(id:string) {
@@ -136,7 +171,7 @@ export function StrikePopupGate({pathname}:{pathname:string}) {
           <h2 id="strike-report-popup-title">Resumen de {monthLabel(report.report_month)}</h2>
           <p className="strike-popup-intro">Informe institucional del Equipo de Medios para conocimiento del párroco.</p>
           {report.no_incidents ? (
-            <div className="strike-no-incidents"><CheckCircle2 size={23}/><strong>Sin incidencias registradas</strong><span>Durante este período no se registraron strikes formales.</span></div>
+            <div className="strike-no-incidents"><CheckCircle2 size={23}/><strong>{report.annulled_cases>0?"Sin strikes vigentes":"Sin incidencias registradas"}</strong><span>{report.annulled_cases>0?report.annulled_cases+" registro(s) fueron anulados y no cuentan como strikes vigentes.":"Durante este período no se registraron strikes formales."}</span></div>
           ) : (
             <div className="strike-report-kpis">
               <div><strong>{report.total_strikes}</strong><span>Incidencias</span></div>
