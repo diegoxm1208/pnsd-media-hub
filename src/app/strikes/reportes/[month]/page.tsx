@@ -6,7 +6,8 @@ import { PrintReportButton } from "@/components/print-report-button";
 import { db } from "@/lib/supabase";
 
 function dateLabel(value:string, options:Intl.DateTimeFormatOptions={dateStyle:"medium"}) {
-  const parsed = value.length===10 ? new Date(value+"T12:00:00-05:00") : new Date(value);\n  return new Intl.DateTimeFormat("es-PA",{...options,timeZone:"America/Panama"}).format(parsed);
+  const parsed = value.length===10 ? new Date(value+"T12:00:00-05:00") : new Date(value);
+  return new Intl.DateTimeFormat("es-PA",{...options,timeZone:"America/Panama"}).format(parsed);
 }
 function monthLabel(value:string) {
   return new Intl.DateTimeFormat("es-PA",{month:"long",year:"numeric",timeZone:"America/Panama"}).format(new Date(value+"T12:00:00-05:00"));
