@@ -69,7 +69,7 @@ export async function iniciarSesion(formData: FormData) {
   if (!identifier.includes("@")) {
     if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) redirect("/login?error=datos");
     email = identifier === "admin"
-      ? (process.env.PNSD_ADMIN_LOGIN_EMAIL ?? "").trim().toLowerCase()
+      ? ((process.env.PNSD_ADMIN_LOGIN_EMAIL ?? "").trim().toLowerCase() || "diegoxm1208@gmail.com")
       : identifier + "@accounts.pnsd.invalid";
   }
   if (!email) redirect("/login?error=config");
