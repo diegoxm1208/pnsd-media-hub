@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck, ArrowUpRight, PencilLine } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Church, Sparkles, Filter, ShieldCheck, ArrowUpRight, PencilLine, X } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { db } from "@/lib/supabase";
 import { crearCelebracionLiturgica, crearSeccionLiturgica } from "@/app/actions";
@@ -80,10 +80,11 @@ export default async function CalendarPage({searchParams}:Props) {
             const dayEvents=(events??[]).filter(e=>e.start_date===key);
             const dayCelebrations=(monthCelebrations??[]).filter(c=>c.celebration_date===key);
             const total=dayEvents.length+dayCelebrations.length;
-            return <div className={`calendar-day calendar-day-card ${!inMonth?"calendar-day-muted":""} ${key===today?"calendar-day-today":""}`} key={key}>
+            const completed=inMonth&&key<today;
+            return <div className={`calendar-day calendar-day-card ${!inMonth?"calendar-day-muted":""} ${key===today?"calendar-day-today":""} ${completed?"calendar-day-completed":""}`} key={key}>
               <div className="calendar-day-top">
                 <span className="calendar-day-number">{date.getUTCDate()}</span>
-                {key===today?<span className="calendar-today-label">HOY</span>:total>0?<span className="calendar-day-count">{total}</span>:null}
+                {completed?<span className="calendar-day-completed-mark" title="Día completado" aria-label="Día completado"><X size={13}/></span>:key===today?<span className="calendar-today-label">HOY</span>:total>0?<span className="calendar-day-count">{total}</span>:null}
               </div>
               <div className="calendar-day-events">
                 {dayCelebrations.slice(0,2).map(c=><Link key={c.id} href={`/calendario/celebracion/${c.id}`} className="calendar-event calendar-event-liturgical" title={`Editar ${c.title}`} aria-label={`Editar celebración: ${c.title}`}>
