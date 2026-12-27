@@ -34,12 +34,27 @@ export async function solicitarRecuperacion(formData: FormData) {
   }
 
   const supabase = await db();
-  const redirectTo = "https://pnsd-tutu.vercel.app/auth/confirm?next=%2Frestablecer-contrasena";
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
   if (error) redirect("/recuperar-acceso?error=envio");
 
   // Avoid revealing whether an email is registered in the authentication system.
   redirect("/recuperar-acceso?sent=1");
+}
+
+export async function verificarCodigoRecuperacion(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const token = String(formData.get("token") ?? "").trim().replace(/\\s/g, "");
+  const at = email.indexOf("@");
+  const dot = email.lastIndexOf(".");
+  if (at < 1 || dot < at + 2 || dot === email.length - 1 || email.includes(" ") || !/^\\d{6}$/.test(token)) {
+    redirect("/recuperar-acceso?sent=1&error=codigo");
+  }
+
+  const supabase = await db();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "recovery" });
+  if (error) redirect("/recuperar-acceso?sent=1&error=codigo");
+
+  redirect("/restablecer-contrasena");
 }
 
 export async function iniciarSesion(formData: FormData) {
