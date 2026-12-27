@@ -27,7 +27,9 @@ async function requirePermission(permission: string) {
 
 export async function solicitarRecuperacion(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  const at = email.indexOf("@");
+  const dot = email.lastIndexOf(".");
+  if (at < 1 || dot < at + 2 || dot === email.length - 1 || email.includes(" ")) {
     redirect("/recuperar-acceso?error=datos");
   }
 
