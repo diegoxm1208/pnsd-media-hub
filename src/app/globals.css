@@ -759,3 +759,46 @@ kbd { font-family: inherit; font-size: 9px; font-weight: 600; padding: 2px 5px; 
   color:var(--muted);
 }
 .calendar-day-completed .calendar-day-count { display:none; }
+
+
+/* iOS Safari: prevent automatic focus zoom and keep the app frame aligned
+   with the changing browser chrome and home-indicator safe area. */
+html {
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.app-frame,
+.main-column {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+@media (max-width: 850px) {
+  .main-column {
+    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+  .mobile-bottom-nav {
+    height: calc(62px + env(safe-area-inset-bottom));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 700px) {
+  input,
+  select,
+  textarea,
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px !important;
+  }
+  input,
+  select,
+  .input,
+  .select {
+    min-height: 44px;
+  }
+  .activation-page input,
+  .recovery-page input {
+    font-size: 16px !important;
+  }
+}
