@@ -27,8 +27,8 @@ insert into public.publications
 select
   video->>'titulo','Multiplataforma','Reel',
   case
-    when coalesce(video->>'fecha_publicacion_sugerida','') ~ '^\\d{4}-\\d{2}-\\d{2}'
-    then substring(video->>'fecha_publicacion_sugerida' from '^\\d{4}-\\d{2}-\\d{2}')::date
+    when coalesce(video->>'fecha_publicacion_sugerida','') ~ '^\d{4}-\d{2}-\d{2}'
+    then substring(video->>'fecha_publicacion_sugerida' from '^\d{4}-\d{2}-\d{2}')::date
     else null
   end,
   null,campaign.id,'Pendiente','Pendiente','Pendiente','En preparación',
