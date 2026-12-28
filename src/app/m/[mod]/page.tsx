@@ -176,7 +176,16 @@ export default async function ModulePage({ params, searchParams }: Props) {
                         <span>4. Fecha sugerida / hora exacta</span><strong>{scheduled}</strong>
                       </div>
                       <div className="editorial-detail-field">
-                        <span>5. Estado</span><strong><span className={"badge " + statusTone(status)}>{status}</span></strong>
+                        <span>5. Estado de publicación</span><strong><span className={"badge " + statusTone(status)}>{status}</span></strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>6. Diseño</span><strong>{String(row.design_status ?? "Pendiente")}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>7. Copy</span><strong>{String(row.copy_status ?? "Pendiente")}</strong>
+                      </div>
+                      <div className="editorial-detail-field">
+                        <span>8. Aprobación pastoral</span><strong>{String(row.approval_status ?? "Pendiente")}</strong>
                       </div>
                       <div className="editorial-detail-field editorial-detail-field-wide">
                         <span>6. Enlace publicado</span>
