@@ -121,11 +121,75 @@ export async function guardarRegistro(formData: FormData) {
           : config.permission
       : config.permission;
   const supabase = await requirePermission(editPermission);
-  const row: Record<string, string | null> = {};
+  const row: Record<string, any> = {};
   for (const field of config.fields) {
     const value = normalizeValue(formData.get(field.name), field.type);
     if (field.required && !value) redirect(`/m/${moduleKey}/${id || "nuevo"}?error=campos`);
     row[field.name] = value;
+  }
+
+
+  if (config.table === "publications") {
+    const allowedTargets = ["Instagram Reels", "Facebook Reels", "TikTok", "YouTube Shorts"];
+    const selectedTargets = formData.getAll("target_platforms").map(value => String(value)).filter(value => allowedTargets.includes(value));
+    let editorial: Record<string, any> = {};
+    const rawEditorial = String(formData.get("editorial_data_json") ?? "{}");
+    try {
+      const parsed = JSON.parse(rawEditorial);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) editorial = parsed as Record<string, any>;
+    } catch {
+      redirect("/m/" + moduleKey + "/" + (id || "nuevo") + "?error=ficha");
+    }
+    const value = (name: string) => String(formData.get(name) ?? "").trim();
+    const lines = (name: string) => value(name).split(/\r?\n/).map(item => item.trim()).filter(Boolean);
+    const sourceId = value("source_id");
+    const hook = editorial.hook && typeof editorial.hook === "object" ? editorial.hook : {};
+    const guion = editorial.guion && typeof editorial.guion === "object" ? editorial.guion : {};
+    const cierre = editorial.cierre && typeof editorial.cierre === "object" ? editorial.cierre : {};
+    editorial = {
+      ...editorial,
+      id: sourceId || editorial.id || null,
+      fecha_publicacion_sugerida: value("editorial_fecha_sugerida") || null,
+      categoria: value("editorial_categoria") || null,
+      celebracion_o_referencia: value("editorial_celebracion") || null,
+      concepto_creativo: value("editorial_concepto") || null,
+      objetivo: value("editorial_objetivo") || null,
+      duracion_objetivo: value("editorial_duracion") || null,
+      formato: value("editorial_formato") || null,
+      hook: {
+        ...hook,
+        visual: value("editorial_hook_visual") || null,
+        hablado: value("editorial_hook_hablado") || null,
+        texto_en_pantalla: value("editorial_hook_texto") || null,
+        audio_y_sonido: value("editorial_hook_audio") || null
+      },
+      guion: {
+        ...guion,
+        voz_principal: value("editorial_guion_voz") || null,
+        dialogo_completo: value("editorial_guion_dialogo") || null,
+        indicacion_de_entrega: value("editorial_guion_entrega") || null
+      },
+      cierre: {
+        ...cierre,
+        dialogo: value("editorial_cierre_dialogo") || null,
+        texto_final: value("editorial_cierre_texto") || null,
+        llamado_a_la_accion: value("editorial_cierre_cta") || null
+      },
+      planos_y_montaje: lines("editorial_planos"),
+      utileria: lines("editorial_utileria"),
+      motion_graphics_opcionales: value("editorial_motion") || null,
+      audio: value("editorial_audio") || null,
+      subtitulos: value("editorial_subtitulos") || null,
+      dificultad_de_produccion: value("editorial_dificultad") || null,
+      notas_pastorales_y_de_verificacion: value("editorial_pastoral") || null
+    };
+    row.source_id = /^R\d{3}$/.test(sourceId) ? sourceId : null;
+    row.target_platforms = selectedTargets;
+    row.editorial_data = editorial;
+    if (!row.publication_status) row.publication_status = "En preparación";
+    if (!row.design_status) row.design_status = "Pendiente";
+    if (!row.copy_status) row.copy_status = "Pendiente";
+    if (!row.approval_status) row.approval_status = "Pendiente";
   }
 
   const titleField = row.name ?? row.title;
@@ -232,6 +296,7 @@ export async function guardarRegistro(formData: FormData) {
     const month = row.start_date?.slice(0, 7);
     redirect(`/calendario${month ? `?mes=${month}&guardado=evento` : "?guardado=evento"}`);
   }
+  revalidatePath(`/m/${moduleKey}`);
   redirect(`/m/${moduleKey}?guardado=1`);
 }
 
