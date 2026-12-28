@@ -43,7 +43,13 @@ export default async function ModulePage({ params, searchParams }: Props) {
   const supabase = await db();
   const archiveTables = ["events","tasks","productions","deliverables","campaigns","requests","assets","inbox_items","publications"];
   if (!archiveTables.includes(config.table)) notFound();
-  let query = supabase.from(config.table).select("*").is("archived_at", null).order("created_at", { ascending: false }).limit(100);
+  let query = supabase.from(config.table).select("*").is("archived_at", null);
+  if (config.table === "publications") {
+    query = query.order("scheduled_date", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
+  query = query.limit(100);
   const { data: canCreate } = config.table === "events" || config.permission === "member"
     ? await supabase.rpc("is_member")
     : await supabase.rpc("has_perm", { p: config.permission });
