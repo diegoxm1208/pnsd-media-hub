@@ -114,16 +114,17 @@ export const MODULES: Record<string, ModuleConfig> = {
     ]
   },
   publicaciones: {
-    title: "Calendario editorial", singular: "publicación", description: "Programación y seguimiento de contenidos en redes y canales.",
+    title: "Calendario editorial", singular: "publicación", description: "Planificación, producción, revisión y publicación de contenidos en redes y canales.",
     table: "publications", permission: "operacion.administrar", icon: "send",
     fields: [
       { name: "title", label: "Título", required: true },
-      { name: "platform", label: "Plataforma", type: "select", required: true, options: ["Instagram", "Facebook", "TikTok", "WhatsApp", "Sitio web", "YouTube"] },
-      { name: "format", label: "Formato", type: "select", options: ["Feed", "Carrusel", "Historia", "Reel", "Video largo", "Transmisión en vivo", "Aviso institucional"] },
-      { name: "scheduled_at", label: "Fecha y hora de publicación", type: "datetime-local" },
+      { name: "platform", label: "Plataforma principal", type: "select", required: true, options: ["Multiplataforma", "Instagram", "Facebook", "TikTok", "WhatsApp", "Sitio web", "YouTube"] },
+      { name: "format", label: "Formato", type: "select", options: ["Reel", "Feed", "Carrusel", "Historia", "Video largo", "Transmisión en vivo", "Aviso institucional"] },
+      { name: "scheduled_date", label: "Fecha sugerida de publicación", type: "date", hint: "No agregues una hora si no está confirmada." },
+      { name: "scheduled_at", label: "Fecha y hora exacta (opcional)", type: "datetime-local" },
       { name: "publication_status", label: "Estado", type: "select", options: ["Planificada", "En preparación", "En revisión", "Aprobada", "Publicada", "Cancelada"] },
       { name: "published_url", label: "Enlace publicado", type: "url" },
-      { name: "notes", label: "Notas", type: "textarea" }
+      { name: "notes", label: "Notas operativas", type: "textarea" }
     ]
   },
   inbox: {
