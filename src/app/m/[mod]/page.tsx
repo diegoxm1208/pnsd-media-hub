@@ -126,7 +126,17 @@ export default async function ModulePage({ params, searchParams }: Props) {
               const platform = String(row.platform ?? "");
               const format = String(row.format ?? "");
               const status = String(row.publication_status ?? "Sin estado");
-              const scheduled = scheduledLabel(row.scheduled_at ? String(row.scheduled_at) : null);
+              const suggestedWindow = String((row.editorial_data as Record<string, unknown> | null)?.fecha_publicacion_sugerida ?? "");
+              const scheduled = row.scheduled_at
+                ? scheduledLabel(String(row.scheduled_at))
+                : row.scheduled_date
+                  ? dateLabel(String(row.scheduled_date)) + " · Hora por confirmar"
+                  : suggestedWindow || "Sin fecha programada";
+              const editorial = row.editorial_data && typeof row.editorial_data === "object" ? row.editorial_data as Record<string, unknown> : {};
+              const hook = editorial.hook && typeof editorial.hook === "object" ? editorial.hook as Record<string, unknown> : {};
+              const script = editorial.guion && typeof editorial.guion === "object" ? editorial.guion as Record<string, unknown> : {};
+              const closure = editorial.cierre && typeof editorial.cierre === "object" ? editorial.cierre as Record<string, unknown> : {};
+              const targets = Array.isArray(row.target_platforms) ? row.target_platforms.map(String) : [];
               const publishedUrl = safeUrl(row.published_url ? String(row.published_url) : null);
               const notes = String(row.notes ?? "").trim();
               const platformIcons: Record<string, typeof Image> = {
@@ -143,6 +153,9 @@ export default async function ModulePage({ params, searchParams }: Props) {
                     <span className={"badge " + statusTone(status)}>{status}</span>
                   </div>
                   <h3>{title}</h3>
+                  {editorial.categoria ? <p className="editorial-plan-category">{String(editorial.categoria)}{editorial.celebracion_o_referencia ? " · " + String(editorial.celebracion_o_referencia) : ""}</p> : null}
+                  {targets.length ? <div className="editorial-plan-channels">{targets.map(target => <span key={target}>{target}</span>)}</div> : null}
+                  {editorial.concepto_creativo ? <p className="editorial-plan-concept">{String(editorial.concepto_creativo)}</p> : null}
                   {publicationView === "resumida" ? (
                     <div className="editorial-summary-meta">
                       <span><CalendarDays size={13}/>{scheduled}</span>
@@ -160,7 +173,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
                         <span>3. Formato</span><strong>{format || "Sin formato seleccionado"}</strong>
                       </div>
                       <div className="editorial-detail-field">
-                        <span>4. Fecha y hora de publicación</span><strong>{scheduled}</strong>
+                        <span>4. Fecha sugerida / hora exacta</span><strong>{scheduled}</strong>
                       </div>
                       <div className="editorial-detail-field">
                         <span>5. Estado</span><strong><span className={"badge " + statusTone(status)}>{status}</span></strong>
@@ -176,6 +189,47 @@ export default async function ModulePage({ params, searchParams }: Props) {
                   )}
                   {publicationView === "resumida" && notes ? <p className="editorial-summary-note">{notes}</p> : null}
                   {publicationView === "resumida" && publishedUrl ? <a className="editorial-summary-link" href={publishedUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/> Abrir publicación</a> : null}
+                  {Object.keys(editorial).length ? (
+                    <details className="editorial-production-details">
+                      <summary>Ver ficha completa de producción <span>Hook · guion · planos · utilería · revisión</span></summary>
+                      <div className="editorial-production-content">
+                        <div className="editorial-production-section">
+                          <strong>Hook visual</strong><p>{String(hook.visual ?? "Pendiente")}</p>
+                          <strong>Hook hablado</strong><p>{String(hook.hablado ?? "Pendiente")}</p>
+                          <strong>Texto en pantalla</strong><p>{String(hook.texto_en_pantalla ?? "Pendiente")}</p>
+                          {hook.audio_y_sonido ? <><strong>Entrada de audio</strong><p>{String(hook.audio_y_sonido)}</p></> : null}
+                        </div>
+                        <div className="editorial-production-section">
+                          <strong>Guion completo</strong><p>{String(script.dialogo_completo ?? "Pendiente")}</p>
+                          {script.voz_principal ? <><strong>Voz principal</strong><p>{String(script.voz_principal)}</p></> : null}
+                          {script.indicacion_de_entrega ? <><strong>Indicaciones de interpretación</strong><p>{String(script.indicacion_de_entrega)}</p></> : null}
+                        </div>
+                        <div className="editorial-production-section">
+                          <strong>Cierre</strong><p>{String(closure.dialogo ?? "Pendiente")}</p>
+                          {closure.texto_final ? <><strong>Texto final</strong><p>{String(closure.texto_final)}</p></> : null}
+                          {closure.llamado_a_la_accion ? <><strong>Llamado a la acción</strong><p>{String(closure.llamado_a_la_accion)}</p></> : null}
+                        </div>
+                        <div className="editorial-production-section">
+                          <strong>Planos y montaje</strong>
+                          {Array.isArray(editorial.planos_y_montaje) ? <ol>{editorial.planos_y_montaje.map((item,index) => <li key={index}>{String(item)}</li>)}</ol> : <p>Pendiente</p>}
+                          <strong>Utilería</strong>
+                          {Array.isArray(editorial.utileria) ? <ul>{editorial.utileria.map((item,index) => <li key={index}>{String(item)}</li>)}</ul> : <p>Pendiente</p>}
+                        </div>
+                        <div className="editorial-production-section">
+                          <strong>Motion graphics</strong><p>{String(editorial.motion_graphics_opcionales ?? "No especificado")}</p>
+                          <strong>Audio</strong><p>{String(editorial.audio ?? "Pendiente")}</p>
+                          <strong>Subtítulos</strong><p>{String(editorial.subtitulos ?? "Pendiente")}</p>
+                          <strong>Dificultad</strong><p>{String(editorial.dificultad_de_produccion ?? "Sin clasificar")}</p>
+                        </div>
+                        <div className="editorial-production-section editorial-production-warning">
+                          <strong>Notas pastorales, litúrgicas y de verificación</strong>
+                          <p>{String(editorial.notas_pastorales_y_de_verificacion ?? "Pendiente de revisión pastoral.")}</p>
+                          <strong>Fecha sugerida original</strong><p>{String(editorial.fecha_publicacion_sugerida ?? "Sin fecha")}</p>
+                        </div>
+                      </div>
+                      <Link href={"/m/" + mod + "/" + row.id} className="editorial-production-edit">Editar la ficha de producción <PencilLine size={12}/></Link>
+                    </details>
+                  ) : null}
                   <div className="editorial-preview-footer">
                     <Link href={"/m/" + mod + "/" + row.id} className="btn-secondary"><PencilLine size={13}/> Ver / editar detalles</Link>
                     {canArchive ? <form action={archivarRegistro}><input type="hidden" name="_module" value={mod}/><input type="hidden" name="_id" value={String(row.id)}/><button type="submit" className="btn-ghost" aria-label={"Archivar " + title} title="Archivar"><Archive size={14}/> Archivar</button></form> : null}
