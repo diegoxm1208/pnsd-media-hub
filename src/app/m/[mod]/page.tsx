@@ -136,7 +136,7 @@ export default async function ModulePage({ params, searchParams }: Props) {
               const hook = editorial.hook && typeof editorial.hook === "object" ? editorial.hook as Record<string, unknown> : {};
               const script = editorial.guion && typeof editorial.guion === "object" ? editorial.guion as Record<string, unknown> : {};
               const closure = editorial.cierre && typeof editorial.cierre === "object" ? editorial.cierre as Record<string, unknown> : {};
-              const targets = Array.isArray(row.target_platforms) ? row.target_platforms.map(String) : [];
+              const targets: string[] = Array.isArray(row.target_platforms) ? (row.target_platforms as unknown[]).map(value => String(value)) : [];
               const publishedUrl = safeUrl(row.published_url ? String(row.published_url) : null);
               const notes = String(row.notes ?? "").trim();
               const platformIcons: Record<string, typeof Image> = {
