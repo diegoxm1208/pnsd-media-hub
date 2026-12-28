@@ -1042,3 +1042,43 @@ html {
  .strike-official-case{break-inside:avoid}
  .strike-official-header,.strike-official-metrics,.strike-official-observations,.strike-official-footer{border-color:#999!important}
 }
+
+
+/* Editorial Reels 2027: complete, editable production briefs */
+.publication-editorial-form{padding:17px;border:1px solid var(--line-strong);border-radius:12px;background:var(--panel-2);display:grid;gap:15px}
+.publication-editorial-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.publication-editorial-heading strong{font:800 14px Manrope;color:var(--text)}
+.publication-editorial-heading p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.65}
+.publication-target-picker{display:grid;gap:9px}
+.publication-target-picker>strong,.publication-editorial-subheading{font:800 10px Manrope;color:#45c8e8;letter-spacing:.08em;text-transform:uppercase}
+.publication-target-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.publication-target-option{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);font-size:10px;font-weight:650;cursor:pointer}
+.publication-target-option input{accent-color:#0784bd}
+.publication-editorial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.publication-editorial-grid .form-field-full{grid-column:1/-1}
+.publication-editorial-subheading{padding-top:12px;border-top:1px solid var(--line)}
+.publication-editorial-footnote{margin:0;color:var(--muted);font-size:9px;line-height:1.65}
+.editorial-plan-category{margin:6px 0;color:var(--muted);font-size:9px;line-height:1.5}
+.editorial-plan-channels{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.editorial-plan-channels span{display:inline-flex;padding:4px 7px;border:1px solid var(--line);border-radius:20px;background:var(--panel-2);color:var(--muted);font-size:8px;font-weight:700}
+.editorial-plan-concept{margin:9px 0 0;color:var(--muted);font-size:10px;line-height:1.65}
+.editorial-production-details{margin-top:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);overflow:hidden}
+.editorial-production-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;cursor:pointer;color:var(--text);font-size:10px;font-weight:800;list-style:none}
+.editorial-production-details>summary::-webkit-details-marker{display:none}
+.editorial-production-details>summary:after{content:"+";font-size:17px;color:var(--cyan)}
+.editorial-production-details[open]>summary:after{content:"−"}
+.editorial-production-details>summary span{margin-left:auto;color:var(--muted);font-size:8px;font-weight:500}
+.editorial-production-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 11px 11px}
+.editorial-production-section{min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.editorial-production-section>strong{display:block;margin:0 0 4px;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.editorial-production-section>p{margin:0 0 10px;color:var(--text);font-size:9px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.editorial-production-section>ol,.editorial-production-section>ul{margin:3px 0 10px;padding-left:17px;color:var(--text);font-size:9px;line-height:1.75}
+.editorial-production-warning{border-color:color-mix(in srgb,var(--warning) 28%,var(--line))}
+.editorial-production-edit{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:9px 12px;border-top:1px solid var(--line);color:var(--cyan);font-size:9px;font-weight:800}
+@media(max-width:700px){
+ .publication-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .publication-editorial-grid,.editorial-production-content{grid-template-columns:1fr}
+ .publication-editorial-form{padding:13px}
+ .editorial-production-details>summary{align-items:flex-start;flex-wrap:wrap}
+ .editorial-production-details>summary span{width:100%;margin-left:0}
+}
