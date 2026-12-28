@@ -122,7 +122,10 @@ export const MODULES: Record<string, ModuleConfig> = {
       { name: "format", label: "Formato", type: "select", options: ["Reel", "Feed", "Carrusel", "Historia", "Video largo", "Transmisión en vivo", "Aviso institucional"] },
       { name: "scheduled_date", label: "Fecha sugerida de publicación", type: "date", hint: "No agregues una hora si no está confirmada." },
       { name: "scheduled_at", label: "Fecha y hora exacta (opcional)", type: "datetime-local" },
-      { name: "publication_status", label: "Estado", type: "select", options: ["Planificada", "En preparación", "En revisión", "Aprobada", "Publicada", "Cancelada"] },
+      { name: "publication_status", label: "Estado de publicación", type: "select", options: ["Planificada", "En preparación", "En revisión", "Aprobada", "Publicada", "Cancelada"] },
+      { name: "design_status", label: "Estado del diseño", type: "select", options: ["Pendiente", "En diseño", "Listo", "No requiere diseño"] },
+      { name: "copy_status", label: "Estado del copy", type: "select", options: ["Pendiente", "En redacción", "Listo", "No requiere copy"] },
+      { name: "approval_status", label: "Aprobación pastoral", type: "select", options: ["Pendiente", "En revisión", "Aprobado", "Correcciones solicitadas", "Rechazado", "No requerida"] },
       { name: "published_url", label: "Enlace publicado", type: "url" },
       { name: "notes", label: "Notas operativas", type: "textarea" }
     ]
